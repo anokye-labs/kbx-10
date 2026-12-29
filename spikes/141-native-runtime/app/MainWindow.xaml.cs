@@ -128,6 +128,7 @@ public sealed partial class MainWindow : Window
         if (_test) _rebuild.Add(Stopwatch.GetElapsedTime(began).TotalMilliseconds);
         if ((!keepPlace && !typing) || inList) (Items.ContainerFromItem(target) as Control)?.Focus(FocusState.Keyboard);
         ShowStatus();
+        if (!_test) return true;
         var t4 = Stopwatch.GetTimestamp(); _stage = [Ms(t0, t1), Ms(t1, t2), Ms(t2, t3), Ms(t3, t4), Math.Round((GC.GetTotalPauseDuration() - gc0).TotalMilliseconds, 1), GC.CollectionCount(2) - g2, nodes.Count]; _stageFrom = t0; _stageTo = t4;
         return true;
     }

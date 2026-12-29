@@ -5,6 +5,7 @@ try {
   Install
   $facts.columns = 'total, key to request, engine, list, map, layout, cleanup pause, full cleanups, items, wait for frame (ms, except full cleanups and items)'
   foreach ($launch in 1..2) {
+    Remove-Item "$state\session.json" -ErrorAction SilentlyContinue # or the last place decides which topic is measured
     $before = Launch; $before = Wait-For { param($c) $c.focusedControl -eq 'Items' } 5; $good = 0
     foreach ($n in 1..100) {
       Press Enter; $a = Wait-For { param($c) $c.focusedControl -eq 'Explore' } 5

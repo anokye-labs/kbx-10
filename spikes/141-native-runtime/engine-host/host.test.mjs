@@ -194,8 +194,9 @@ describe('approved fixture', () => {
 
 describe('one-step index', () => {
   it('gives the same answer as asking the Engine about the whole graph', () => {
-    // Includes relationships to missing items, to the same item, and more than one between two items.
+    // Includes relationships to missing items, to the same item, more than one between two items, and items that share an id.
     const nodes = Array.from({ length: 300 }, (_, i) => ({ id: `n${i}`, title: `N${i}`, cluster: `c${i % 7}`, content: '', rawContent: '', connections: [] }));
+    nodes.push({ ...nodes[5], title: 'Shares an id' }, { ...nodes[40], title: 'Shares another' });
     const edges = Array.from({ length: 1500 }, (_, i) => ({ from: `n${(i * 31) % 300}`, to: `n${(i * i * 17 + i) % 320}`, type: 'related', description: `${i}` }));
     const graph = { nodes, edges, clusters: Array.from({ length: 9 }, (_, i) => ({ id: `c${i}`, name: '', color: '' })), related: Object.fromEntries(nodes.map((n, i) => [n.id, [`n${(i + 1) % 300}`, `n${(i * 7) % 300}`]])) };
     const index = indexOf(graph);
