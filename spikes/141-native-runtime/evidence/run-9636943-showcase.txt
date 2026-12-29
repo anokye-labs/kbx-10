@@ -24,13 +24,13 @@ Approved gates (this Sandbox is not the reference device, so these are not accep
 
 {
   "build": {
-    "commit": "06428df2db707c74e8e1df285eab16c8aaaa1e6e",
+    "commit": "96369432366d6e88cfc124bda190772563f1db24",
     "uncommittedChanges": false,
     "node": "v26.3.0",
     "showcase": "288e3805a1eafd76acd81359bb255cbf7f8277b5",
-    "msixSha256": "0B4A8DC8792966E79B545DC641898349C0959F806E443A604A9B8A549A1F6014",
+    "msixSha256": "D55FEB0F8162E208EA2EF2BE47CB11CF54CB52C01B749500D53221CAE2619F4F",
     "tests": {
-      "commit": "06428df2db707c74e8e1df285eab16c8aaaa1e6e",
+      "commit": "96369432366d6e88cfc124bda190772563f1db24",
       "uncommittedChanges": false,
       "script": "guest-showcase",
       "scriptSha256": "B509D6A353561710D78C93D6907CD359E908E56E908847EB82DB096DC9579427",
@@ -43,52 +43,52 @@ Approved gates (this Sandbox is not the reference device, so these are not accep
   "gpu": "NVIDIA GeForce RTX 5090, Microsoft Remote Display Adapter",
   "screen": "{X=0,Y=0,Width=3050,Height=1668}",
   "systemNode": false,
-  "installSeconds": 5.8,
+  "installSeconds": 5.9,
   "view": "2033.3333740234375x1112 scale 1.5",
   "engine": "0.2.2",
-  "engineLoadMs": 417,
-  "readyMs": 2268,
-  "firstLongPageMs": 212.5,
+  "engineLoadMs": 367,
+  "readyMs": 2212,
+  "firstLongPageMs": 194.4,
   "longPageFramesMs": {
-    "count": 15,
-    "p50": 31.3,
-    "p95": 108.1,
-    "p99": 108.1,
-    "max": 108.1,
+    "count": 10,
+    "p50": 32.3,
+    "p95": 104.5,
+    "p99": 104.5,
+    "max": 104.5,
     "over100": 1
   },
   "latencyMs": {
     "focus": {
       "count": 112,
-      "p50": 23.7,
-      "p95": 38.4,
-      "max": 1053.6
+      "p50": 19.9,
+      "p95": 37.4,
+      "max": 1069.3
     },
     "open": {
       "count": 51,
-      "p50": 58.5,
-      "p95": 81.6,
-      "max": 212.5
+      "p50": 60.1,
+      "p95": 87.6,
+      "max": 194.4
     },
     "explore": {
       "count": 1,
-      "p50": 179,
-      "p95": 179,
-      "max": 179
+      "p50": 193.7,
+      "p95": 193.7,
+      "max": 193.7
     },
     "close": {
       "count": 52,
-      "p50": 23.3,
-      "p95": 650.5,
-      "max": 8369.3
+      "p50": 24.7,
+      "p95": 584.6,
+      "max": 8363.9
     }
   },
   "framesMs": {
-    "count": 1541,
+    "count": 1537,
     "p50": 31.2,
     "p95": 34.2,
-    "p99": 43.2,
-    "max": 63.3,
+    "p99": 43.5,
+    "max": 62.5,
     "over100": 0
   },
   "rebuildMs": {
@@ -98,4 +98,4 @@ Approved gates (this Sandbox is not the reference device, so these are not accep
   }
 }
 
-at 220 s
+at 219 s

@@ -1,0 +1,38 @@
+npm test in engine-host at 9636943, on Windows 11 (10.0.26340), AMD Ryzen 9 5950X. TODO marks an expected failure.
+
+▶ protocol
+  ✔ negotiates a version and reports the exact Engine (339.0391ms)
+  ✔ answers malformed input and keeps going (356.1521ms)
+  ✔ maps Engine and input failures to stable errors (423.0009ms)
+  ✔ passes on what a map needs: icon, topic colors and the kind of each relationship (422.486ms)
+  ✔ returns Engine results, and a cleanly labelled restricted item stays out (413.7102ms)
+  ✔ cancels a queued request, in order (404.1102ms)
+  ✔ reads a cancel that arrives while the Engine is busy (2663.7486ms)
+  ✔ frames on LF only and bounds a message (405.8157ms)
+  ⚠ withholds restricted text: private shorthand (kbexplorer-engine#66) (419.5841ms) # TODO
+  ⚠ withholds restricted text: byte order mark (kbexplorer-engine#70) (429.6675ms) # TODO
+  ✔ keeps Engine logging off the protocol stream (371.1951ms)
+  ✔ exits when the app goes away (372.1903ms)
+✔ protocol (2698.9739ms)
+▶ approved fixture
+  ✔ is deterministic (98.3552ms)
+  ✔ has exactly 10,000 nodes and 50,000 relationships (0.2054ms)
+  ✔ fills a 500-item view from a large topic (20.2726ms)
+✔ approved fixture (2626.8563ms)
+▶ one-step index
+  ✔ gives the same answer as asking the Engine about the whole graph (66.659ms)
+✔ one-step index (66.76ms)
+▶ icon outlines
+  ✔ separates arc flags and makes commands absolute (0.6259ms)
+  ✔ refuses what it does not understand (0.1956ms)
+✔ icon outlines (0.9365ms)
+ℹ tests 18
+ℹ suites 4
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 2
+ℹ duration_ms 5687.5663
+⚠ withholds restricted text: private shorthand (kbexplorer-engine#66) (419.5841ms) # TODO
+⚠ withholds restricted text: byte order mark (kbexplorer-engine#70) (429.6675ms) # TODO

@@ -21,9 +21,9 @@ flowchart LR
 A native map and a native reading view, on the same content as the
 [web version](https://anokye-labs.github.io/kbexplorer-template/). There is no web view.
 
-![A topic with 49 related items: a list on the left and, on the right, a map with icons, names and lines](evidence/map-06428df.png)
+![A topic with 49 related items: a list on the left and, on the right, a map with icons, names and lines](evidence/map-9636943.png)
 
-![A formatted page with a heading, inline code, a link and a code block, above a row of related items](evidence/reading-06428df.png)
+![A formatted page with a heading, inline code, a link and a code block, above a row of related items](evidence/reading-9636943.png)
 
 The map draws up to 40 items in full, as the web version does, and the rest as dots. Names are
 shown only where they fit. The list names every item, up to the limit of 500 in one view.
@@ -50,9 +50,11 @@ pwsh scripts/test-in-sandbox.ps1 -Script guest-showcase; pwsh scripts/test-in-sa
 
 The first script checks the map and reading view on the public content, in about 2 minutes. The
 second holds the main checks on the fixture, in about 4 minutes. The Sandbox has no network, and it
-is removed at the end. The build downloads the public content at a fixed commit. It also creates a test signing certificate and removes it from your certificate store afterwards.
-The certificate is trusted only inside the Sandbox. A copy stays in `artifacts/`, which Git
-ignores. Never use it for anything else.
+is removed at the end. To time each stage of following a relationship, use `-Script guest-follow`.
+
+The build downloads the public content at a fixed commit. It also creates a test signing certificate
+and removes it from your certificate store afterwards. The certificate is trusted only inside the
+Sandbox. A copy stays in `artifacts/`, which Git ignores. Never use it for anything else.
 
 ## Read the results with care
 
@@ -79,6 +81,7 @@ The spike had to fill these gaps itself. A product should not.
 | No function turns a manifest's raw configuration into a config | `make-showcase.mjs` reads the title and topic colors itself |
 | Relation names are published, but not their labels, colors or line styles | `Look.cs` copies the web version's table |
 | Safe text is published as HTML, which native controls cannot show | `Reader.cs` parses the raw Markdown |
+| `subgraph()` reads the whole graph on every call, about 15 ms here ([engine#97](https://github.com/anokye-labs/kbexplorer-engine/issues/97)) | `nearby.mjs` builds an index once and passes on only the part that matters |
 | `related()` returns the top 12 only, and its result does not say so | The host adds the rest from `neighbors()` |
 | A number as a topic name stops the whole load, and an item with a number as its `id` cannot be opened. From reading the code, a topic that includes such an item fails too ([engine#74](https://github.com/anokye-labs/kbexplorer-engine/issues/74)) | Nothing. Neither is handled |
 
@@ -86,22 +89,38 @@ The spike had to fill these gaps itself. A product should not.
 
 `evidence/` holds the test output.
 
-- `run-06428df.txt` and `run-06428df-repeat.txt` are two runs of the main checks on this code: 28 of
+- `run-9636943.txt` and `run-9636943-repeat.txt` are two runs of the main checks on this code: 28 of
   28 each time.
-- `run-06428df-showcase.txt` is the public content on this code: 21 of 21. Ignore its `close` times
+- `run-9636943-showcase.txt` is the public content on this code: 21 of 21. Ignore its `close` times
   and its largest `focus` time. Keys that scroll or step back start those timers too, and they run
   until the next real move or close.
-- `host-tests-06428df.txt` has the host tests: 15 pass and 2 are expected failures.
-- `runs-new-map-earlier-versions.txt` has the main checks on five earlier versions of the new map.
+- `follow-stages-9636943.txt` and `follow-stages-before-index.txt` show where the time of a followed
+  relationship goes.
+- `host-tests-9636943.txt` has the host tests: 16 pass and 2 are expected failures.
+- `runs-new-map-earlier-versions.txt` has seven runs of the main checks on earlier versions of the
+  new map.
 - `run-4aed7b9.txt` is from before the native map and reading view: 25 of 25.
 - The two files named after `bba5474` and `f8f3c9a` come from before this code moved here, so those
   commits are not in this repository. They show the longest navigation frame before (514 ms) and
   after (55 ms) one performance fix.
 
-**Following a relationship does not meet its limit.** The limit is 100 ms at p95. Seven runs with the
-new map took 78 to 187 ms, and three of them were over. The two runs of this code took 187 and 150 ms.
-The version before it took 83 ms and differs only in how it handles F6, so the cause is not known. The
-host is a shared desktop with other programs running.
+### How long it takes to follow a relationship
 
-The longest navigation frame on a 500-item topic was 104 to 159 ms in the same runs. It was 52 ms in
-the last run before the new map. Expect a mini-PC to be slower than this workstation.
+The limit is 100 ms at p95.
+
+| Measured | Before the index | With the index |
+|---|---|---|
+| Main checks, to a topic with 11 items | 78 to 187 ms over seven runs, three of them over | 69 and 63 ms |
+| Stage timing, to a topic with 89 items | 115 and 125 ms | 99 ms |
+| Stage timing, to a topic with 500 items | not measured | 95 ms |
+
+The index cut the Engine's part from about 23 ms to 3 ms for the topic with 89 items. The largest
+part left is about 40 ms of waiting for the next frame, because the Sandbox display runs near 30 Hz.
+The slowest steps also contain a memory cleanup pause of 10 to 20 ms.
+
+So larger topics are inside the limit here with almost no room, and one step in the last run took
+250 ms. Two of the earlier runs, at 187 and 150 ms, are not fully explained. The host is a shared
+desktop with other programs running.
+
+The longest navigation frame on a 500-item topic was 104 to 159 ms over all nine runs with the new
+map. It was 52 ms in the last run before it. Expect a mini-PC to be slower than this workstation.
