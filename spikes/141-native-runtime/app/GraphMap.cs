@@ -42,6 +42,7 @@ public sealed class GraphMap : Canvas
     public event Action<string>? Picked;
     public TextBlock? Legend { get; set; }
     public int Marks => _used + _dotsUsed;
+    public bool Shows(string id) => _places.ContainsKey(id);
     public int Names => _spots.Take(_used).Count(s => s.Words is not null);
     public int Icons => _spots.Take(_used).Count(s => s.Icon.Data is not null);
     public int LinesDrawn { get; private set; }
@@ -137,10 +138,12 @@ public sealed class GraphMap : Canvas
     {
         while (_dots.Count < count) { var dot = new Ellipse { Width = 10, Height = 10, IsHitTestVisible = false }; _dots.Add(dot); _dotLayer.Children.Add(dot); }
         for (var i = 0; i < _dots.Count; i++) _dots[i].Opacity = i < count ? 1 : 0;
+        // On a small map the rings move closer together, so they never take more than a quarter from each side.
+        var gap = Math.Min(20, Math.Min(ActualWidth, ActualHeight) * 0.25 / Rings(count));
         _dotAt.Clear(); var ring = 0;
         while (_dotAt.Count < count)
         {
-            double a = ActualWidth / 2 - 10 - ring * 20, b = ActualHeight / 2 - 10 - ring * 20;
+            double a = ActualWidth / 2 - 10 - ring * gap, b = ActualHeight / 2 - 10 - ring * gap;
             var here = Math.Min(Math.Max(24, (int)(Math.PI * (a + b) / 20)), count - _dotAt.Count);
             for (var i = 0; i < here; i++)
             {
@@ -149,7 +152,15 @@ public sealed class GraphMap : Canvas
             }
             ring++;
         }
-        _dotBand = ring * 20; _dotRoom = (count, ActualWidth, ActualHeight);
+        _dotBand = ring * gap; _dotRoom = (count, ActualWidth, ActualHeight);
+    }
+
+    /// <summary>How many rings the dots need at the usual spacing.</summary>
+    private int Rings(int count)
+    {
+        var rings = 0;
+        for (; count > 0; rings++) count -= Math.Max(24, (int)(Math.PI * (ActualWidth / 2 + ActualHeight / 2 - 20 - rings * 40) / 20));
+        return Math.Max(1, rings);
     }
 
     /// <summary>A small force layout. No randomness, so a topic looks the same each time someone returns to it.</summary>
@@ -185,7 +196,7 @@ public sealed class GraphMap : Canvas
         }
         // Fill the space, then push apart what still touches, leaving room for a name under each shape.
         double sx = 1, sy = 1;
-        if (n > 1) { sx = (w / 2 - 80) / Math.Max(1, x.Max(Math.Abs)); sy = (h / 2 - 80) / Math.Max(1, y.Max(Math.Abs)); }
+        if (n > 1) { sx = Math.Max(10, w / 2 - 80) / Math.Max(1, x.Max(Math.Abs)); sy = Math.Max(10, h / 2 - 80) / Math.Max(1, y.Max(Math.Abs)); }
         for (var i = 0; i < n; i++) { x[i] *= sx; y[i] *= sy; }
         for (var pass = 0; pass < 200; pass++) for (var i = 0; i < n; i++)
         {

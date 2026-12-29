@@ -82,11 +82,19 @@ try {
   foreach ($n in 1..4) { Stop-Process -Id $app.Id -Force; Start-Sleep -Milliseconds 700; $l = Launch; if (-not $l) { throw "Relaunch $n never became ready" }; $starts += $l.readyMs }
   $facts.startsMs = $starts # one first launch, then warm relaunches
   Stop-Process -Id $app.Id -Force; Start-Sleep -Milliseconds 700; Set-Content "$state\session.json" '{ broken'; $c = Launch
-  Check 'an unreadable draft is kept and reported on screen' ($c -and $c.status -like '*could not be read*related items*' -and (Get-Content "$state\session.json.unreadable" -Raw) -like '{ broken*') "status '$($c.status)'"
+  function Kept { Get-ChildItem "$state\session.json.unreadable-*" | Sort-Object Name | Select-Object -Last 1 | Get-Content -Raw }
+  Check 'an unreadable draft is kept and reported on screen' ($c -and $c.status -like '*could not be read*related items*' -and (Kept) -like '{ broken*') "status '$($c.status)'"
   foreach ($bad in '{"Ideas":null}', '{"Trail":["broken"]}', 'null') {
     Stop-Process -Id $app.Id -Force; Start-Sleep -Milliseconds 700; Set-Content "$state\session.json" $bad -NoNewline; $c = Launch
-    Check "valid JSON that is not a draft is kept too: $bad" ($c -and $c.status -like '*could not be read*' -and (Get-Content "$state\session.json.unreadable" -Raw) -eq $bad) "status '$($c.status)'"
+    Check "valid JSON that is not a draft is kept too: $bad" ($c -and $c.status -like '*could not be read*' -and (Kept) -eq $bad) "status '$($c.status)'"
   }
+  $copies = @(Get-ChildItem "$state\session.json.unreadable-*").Count; Check 'a later bad draft does not replace an earlier one' ($copies -eq 4) "$copies copies"
+
+  # Something else holds the draft, so it can be neither read nor copied.
+  Stop-Process -Id $app.Id -Force; Start-Sleep -Milliseconds 700; Set-Content "$state\session.json" '{"Ideas":["precious"],"Trail":[]}' -NoNewline
+  $hold = [IO.File]::Open("$state\session.json", 'Open', 'ReadWrite', 'None'); try { $c = Launch } finally { $hold.Close() }
+  Start-Sleep -Seconds 5; $said = (Element 'IdeaStatus').Current.Name
+  Check 'a draft that cannot be read or copied is never saved over' ($c -and $c.status -like '*It is untouched*' -and $said -eq 'Draft not saved' -and (Get-Content "$state\session.json" -Raw) -eq '{"Ideas":["precious"],"Trail":[]}') "status '$($c.status)', ideas '$said'"
   $crash = Test-Path "$state\crash.txt"; if ($crash) { Copy-Item "$state\crash.txt" $out }
   Check 'the app never crashed' (-not $crash) '' # before uninstall deletes the evidence
 

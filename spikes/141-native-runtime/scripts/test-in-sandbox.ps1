@@ -26,9 +26,10 @@ try {
     wsb exec --id $id -r ExistingLogin -c 'cmd /c echo ready > C:\kbx\out\login.txt' 2>&1 | Out-Null; $started = Test-Path "$out\login.txt"
   }
   if (-not $started) { throw 'The Sandbox user session never became available' }
+  $limit = (Get-Date).AddMinutes(7) # a slow start must not use up the time for the checks
   $run = Start-ThreadJob { wsb exec --id $using:id -r ExistingLogin -c "powershell -NoProfile -ExecutionPolicy Bypass -File C:\kbx\in\$using:Script.ps1" 2>&1 }
   while (-not (Test-Path "$out\done.txt") -and (Get-Date) -lt $limit) { Start-Sleep -Milliseconds 500 }
-  if (-not (Test-Path "$out\done.txt")) { "Timed out. $(Receive-Job $run)" }
+  $late = -not (Test-Path "$out\done.txt"); if ($late) { "Timed out. $(Receive-Job $run)" }
 } finally { wsb stop --id $id | Out-Null }
 if (-not (Test-Path "$out\results.json")) { throw 'No results were written' }
 $r = Get-Content "$out\results.json" -Raw | ConvertFrom-Json
@@ -36,4 +37,4 @@ $r.checks | ForEach-Object { "$(if ($_.pass) { 'PASS' } else { 'FAIL' })  $($_.n
 '', 'Approved gates (this Sandbox is not the reference device, so these are not acceptance results):'
 $r.gates | Format-Table | Out-String -Width 200
 $r.facts | ConvertTo-Json -Depth 6
-if (-not $r.finished -or $r.checks.Where({ -not $_.pass })) { exit 1 }
+if ($late -or -not $r.finished -or $r.checks.Where({ -not $_.pass })) { exit 1 }

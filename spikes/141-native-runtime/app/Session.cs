@@ -11,6 +11,8 @@ public sealed class Session
     /// <summary>Text in the idea box that has not been added yet.</summary>
     public string Typed { get; set; } = "";
     public DateTimeOffset? SavedAt { get; set; }
+    /// <summary>The draft on disk could be neither read nor copied, so nothing may be saved over it.</summary>
+    private bool _keepOld;
 
     public static (Session Session, string? Problem) Load(string path)
     {
@@ -23,15 +25,17 @@ public sealed class Session
             if (read.Center == "") read.Center = null; // start at the beginning, not at an item without a name
             return (read, null);
         }
-        catch (Exception error) when (error is JsonException or IOException)
+        catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException)
         {
-            File.Copy(path, path + ".unreadable", true); // keep the evidence, never overwrite it silently
-            return (new(), "The last draft could not be read. A copy was kept.");
+            // Each copy gets its own name, so a second bad draft does not replace the first.
+            try { File.Copy(path, $"{path}.unreadable-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}"); return (new(), "The last draft could not be read. A copy was kept."); }
+            catch (Exception copying) when (copying is IOException or UnauthorizedAccessException) { return (new() { _keepOld = true }, "The last draft could not be read or copied. It is untouched, and new ideas are not being saved."); }
         }
     }
 
     public void Save(string path)
     {
+        if (_keepOld) throw new IOException("The old draft could not be copied, so nothing is saved over it");
         SavedAt = DateTimeOffset.Now;
         var temp = path + ".tmp";
         using (var stream = new FileStream(temp, FileMode.Create)) { JsonSerializer.Serialize(stream, this); stream.Flush(true); }

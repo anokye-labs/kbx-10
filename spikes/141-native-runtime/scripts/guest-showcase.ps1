@@ -34,7 +34,8 @@ try {
 
   Press Right; Start-Sleep -Milliseconds 300; Shot 'reading-related'; Press Enter; $c = Wait-For { param($c) @($c.reading).Count -eq 2 } 5; $next = $c.reading[-1]
   Check 'the first related item is the first link in the text, and opens' ($next -eq 'graph-engine') "$($c.reading -join ' > ')"
-  Press Esc; $c = Wait-For { param($c) @($c.reading).Count -eq 1 } 5; Check 'Escape goes back to the item before' ($c -and $c.reading[-1] -eq 'graph-network') "$($c.reading -join ' > ')"
+  Press Esc; $c = Wait-For { param($c) @($c.reading).Count -eq 1 -and $c.scrolled -ge 399 } 5
+  Check 'Escape goes back to the item before, at the same place in its text' ($c -and $c.reading[-1] -eq 'graph-network' -and [math]::Abs($c.scrolled - $was.scrolled) -le 1) "$((Context).reading -join ' > '), offset $((Context).scrolled), was $($was.scrolled)"
   $inText = @((Element 'DetailText').FindAll('Descendants', $links)); if ($inText) { $inText[0].GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
   $c = Wait-For { param($c) @($c.reading).Count -eq 2 } 5; Check 'a link inside the text opens its item' ($c -and $c.reading[-1] -eq 'graph-engine') "$($c.reading -join ' > ')"
   Press Esc; Press Esc; $c = Wait-For { param($c) $c.view -eq 'items' -and $c.focusedControl -eq 'Items' } 5

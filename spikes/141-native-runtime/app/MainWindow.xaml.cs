@@ -21,7 +21,8 @@ public sealed partial class MainWindow : Window
     private readonly string _set = Environment.GetCommandLineArgs() is var args && Array.IndexOf(args, "--set") is var at and > 0 && at + 1 < args.Length && args[at + 1] == "fixture" ? "fixture" : "showcase";
     private readonly List<Document> _reading = []; // items opened from one another; Escape goes back through them
     private Reader? _reader;
-    private double _scrollTo;
+    private double _scrollTo, _returnTo;
+    private readonly List<double> _left = []; // how far each item in _reading was scrolled when the next one opened
     private const int Offered = 12;
     private int _opening; // the request that is opening an item, or 0
     private Item? _topic;
@@ -48,7 +49,9 @@ public sealed partial class MainWindow : Window
         AppWindow.SetPresenter(AppWindowPresenterKind.FullScreen);
         Items.SelectionChanged += OnFocusChanged;
         Map.Legend = Legend;
-        Map.Picked += id => { if (_items.FirstOrDefault(i => i.Id == id) is { } item) { Items.SelectedItem = item; Items.ScrollIntoView(item); _ = OpenAsync(id); } };
+        // The topic itself is on the map but not in the list.
+        Map.Picked += id => { if (_items.FirstOrDefault(i => i.Id == id) is { } item) { Items.SelectedItem = item; Items.ScrollIntoView(item); } _ = OpenAsync(id); };
+        Page.SizeChanged += (_, _) => { if (_returnTo > 0) DispatcherQueue.TryEnqueue(ReturnToPlace); };
         Root.AddHandler(UIElement.PreviewKeyDownEvent, new KeyEventHandler(OnKey), true);
         (_session, _sessionProblem) = Session.Load(SessionPath);
         Idea.Text = _session.Typed;
@@ -109,6 +112,7 @@ public sealed partial class MainWindow : Window
         var t0 = Stopwatch.GetTimestamp(); var gc0 = GC.GetTotalPauseDuration(); var g2 = GC.CollectionCount(2);
         var around = await _source!.AroundAsync(id, 500); var nodes = around.Items; var t1 = Stopwatch.GetTimestamp();
         if (request != _request) return false; // a newer navigation won
+        if (recovering) focus = _session.Focus; // the list still answers to keys during a recovery
         var inList = FocusManager.GetFocusedElement(Root.XamlRoot) is ListViewItem;
         var typing = _readyMs != 0 && Typing; // the map may change, but the focus stays
         var keepPlace = recovering && (Detail.Visibility == Visibility.Visible || Typing);
@@ -171,6 +175,7 @@ public sealed partial class MainWindow : Window
             var document = await _source!.ReadAsync(id);
             // Someone who started typing meanwhile stays there. The focus event comes too late to rely on, so ask where the focus is.
             if (request != _request || Typing && !typing) return;
+            if (_reading.Count > 0) _left.Add(_scrollTo);
             _reading.Add(document); Read(document);
             Acknowledge("open");
         }
@@ -178,10 +183,10 @@ public sealed partial class MainWindow : Window
         finally { if (_opening == request) _opening = 0; }
     }
 
-    private void Read(Document document)
+    private void Read(Document document, double returnTo = 0)
     {
         if (_reader is not null) _reader.Closed = true;
-        _scrollTo = 0;
+        _scrollTo = 0; _returnTo = returnTo;
         _reader = new Reader(document.Related.Select(r => r.Id).ToHashSet(), id => _ = OpenAsync(id));
         _reader.Fill(Page, document.Markdown, document.Item.Title);
         // Items the text links to come first, so arrow keys reach them without hunting for a link in the text.
@@ -204,6 +209,14 @@ public sealed partial class MainWindow : Window
         ShowHeading(); if (_state == "ready") ShowStatus();
         Items.IsEnabled = false; // it is behind the text, so Tab must not reach it
         Explore.Focus(FocusState.Keyboard);
+    }
+
+    /// <summary>The text arrives in parts, so wait until there is enough of it.</summary>
+    private void ReturnToPlace()
+    {
+        if (_returnTo <= 0 || DetailScroll.ScrollableHeight < _returnTo) return;
+        (_scrollTo, _returnTo) = (_returnTo, 0);
+        DetailScroll.ChangeView(null, _scrollTo, null, true);
     }
 
     // A wheel, a touch or a focused link can also move the page. Follow it once it stops.
@@ -235,7 +248,7 @@ public sealed partial class MainWindow : Window
 
     private void CloseDetail(bool refocus)
     {
-        Detail.Visibility = Visibility.Collapsed; _reading.Clear(); if (_reader is not null) _reader.Closed = true; _reader = null; Items.IsEnabled = true; ShowHeading(); if (_state == "ready") ShowStatus();
+        Detail.Visibility = Visibility.Collapsed; _reading.Clear(); _left.Clear(); _returnTo = 0; if (_reader is not null) _reader.Closed = true; _reader = null; Items.IsEnabled = true; ShowHeading(); if (_state == "ready") ShowStatus();
         if (refocus && Items.SelectedItem is { } item) { (Items.ContainerFromItem(item) as Control)?.Focus(FocusState.Keyboard); Acknowledge("close"); }
     }
 
@@ -251,7 +264,7 @@ public sealed partial class MainWindow : Window
         {
             // Escape right after Enter means "not that one". It used to go back a whole topic.
             case VirtualKey.Escape when _opening != 0 && _state == "ready": _request++; _opening = 0; e.Handled = true; break;
-            case VirtualKey.Escape when _reading.Count > 1: _reading.RemoveAt(_reading.Count - 1); Read(_reading[^1]); e.Handled = true; break;
+            case VirtualKey.Escape when _reading.Count > 1: _reading.RemoveAt(_reading.Count - 1); var left = _left[^1]; _left.RemoveAt(_left.Count - 1); Read(_reading[^1], left); e.Handled = true; break;
             case VirtualKey.Escape when Detail.Visibility == Visibility.Visible: CloseDetail(true); e.Handled = true; break;
             case VirtualKey.Escape when _session.Trail.Count > 0 && _state == "ready":
                 var place = _session.Trail[^1]; var back = place.Split('\n');
@@ -259,7 +272,7 @@ public sealed partial class MainWindow : Window
                 _ = GoAsync(back[0], back[1], Drop, Drop); e.Handled = true; break;
             case VirtualKey.Up or VirtualKey.Down when Detail.Visibility == Visibility.Visible && !ReferenceEquals(e.OriginalSource, Idea):
                 // Count from where the last press was going, not from where the animation has got to, or quick presses are lost.
-                _scrollTo = Math.Clamp(_scrollTo + (e.Key == VirtualKey.Up ? -200 : 200), 0, DetailScroll.ScrollableHeight);
+                _returnTo = 0; _scrollTo = Math.Clamp(_scrollTo + (e.Key == VirtualKey.Up ? -200 : 200), 0, DetailScroll.ScrollableHeight);
                 DetailScroll.ChangeView(null, _scrollTo, null); e.Handled = true; break;
             case VirtualKey.Left or VirtualKey.Right when Detail.Visibility == Visibility.Visible && !ReferenceEquals(e.OriginalSource, Idea): Along(e.Key == VirtualKey.Left ? -1 : 1); e.Handled = true; break;
             case VirtualKey.F5 when _state == "failed": _restarts = 0; _state = "starting"; _ = ConnectAsync(); e.Handled = true; break;
@@ -288,7 +301,7 @@ public sealed partial class MainWindow : Window
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { _saved = false; IdeaStatus.Text = "Draft not saved"; _problem = error.Message; }
     }
     private void ShowIdeas() => IdeaStatus.Text = $"{_session.Ideas.Count} {(_session.Ideas.Count == 1 ? "idea" : "ideas")}, draft {(_session.SavedAt is { } at ? $"saved {at:HH:mm:ss}" : "not saved yet")}";
-    private void ShowStatus() => Status.Text = _reading.LastOrDefault() is { } open ? $"{Look.ClusterName(open.Item.Cluster)}. {(open.Related.Count > Offered ? $"{Offered} of {open.Related.Count} related items below{(open.Related.Count < 500 ? ", all of them on the map" : "")}" : $"{open.Related.Count} related items below")}. Up and Down scroll, Left and Right choose." : (_sessionProblem is null ? "" : _sessionProblem + " ") + $"{(_total > _items.Count ? $"{_items.Count} of {_total}" : _items.Count)} related items. Local copy from {_opened?.AsOf}";
+    private void ShowStatus() => Status.Text = _reading.LastOrDefault() is { } open ? $"{Look.ClusterName(open.Item.Cluster)}. {(open.Related.Count > Offered ? $"{Offered} of {open.Related.Count} related items below{(open.Related.All(r => Map.Shows(r.Id)) ? ", all of them on the map" : "")}" : $"{open.Related.Count} related items below")}. Up and Down scroll, Left and Right choose." : (_sessionProblem is null ? "" : _sessionProblem + " ") + $"{(_total > _items.Count ? $"{_items.Count} of {_total}" : _items.Count)} related items. Local copy from {_opened?.AsOf}";
 
     private void Acknowledge(string name)
     {
