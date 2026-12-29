@@ -47,8 +47,6 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         AppWindow.SetPresenter(AppWindowPresenterKind.FullScreen);
         Items.SelectionChanged += OnFocusChanged;
-        // Someone who starts typing, by key or by pointer, must not be pulled back by an item that is still opening.
-        Idea.GotFocus += (_, _) => { if (_state == "ready" && _opening != 0) { _request++; _opening = 0; } };
         Map.Legend = Legend;
         Map.Picked += id => { if (_items.FirstOrDefault(i => i.Id == id) is { } item) { Items.SelectedItem = item; Items.ScrollIntoView(item); _ = OpenAsync(id); } };
         Root.AddHandler(UIElement.PreviewKeyDownEvent, new KeyEventHandler(OnKey), true);
@@ -102,6 +100,7 @@ public sealed partial class MainWindow : Window
         await ConnectAsync();
     }
     private int Recoveries { get; set; }
+    private bool Typing => ReferenceEquals(FocusManager.GetFocusedElement(Root.XamlRoot), Idea);
 
     /// <param name="recovering">Refresh the data under someone who is typing or reading, without moving them.</param>
     private async Task<bool> ShowAsync(string id, string? focus, bool recovering = false)
@@ -110,8 +109,8 @@ public sealed partial class MainWindow : Window
         var around = await _source!.AroundAsync(id, 500); var nodes = around.Items;
         if (request != _request) return false; // a newer navigation won
         var inList = FocusManager.GetFocusedElement(Root.XamlRoot) is ListViewItem;
-        var typing = _readyMs != 0 && ReferenceEquals(FocusManager.GetFocusedElement(Root.XamlRoot), Idea); // the map may change, but the focus stays
-        var keepPlace = recovering && (Detail.Visibility == Visibility.Visible || ReferenceEquals(FocusManager.GetFocusedElement(Root.XamlRoot), Idea));
+        var typing = _readyMs != 0 && Typing; // the map may change, but the focus stays
+        var keepPlace = recovering && (Detail.Visibility == Visibility.Visible || Typing);
         _total = around.Total - 1;
         var began = Stopwatch.GetTimestamp();
         Items.ItemsSource = _items = Describe(id, around); // one change, not 499
@@ -159,11 +158,12 @@ public sealed partial class MainWindow : Window
     private async Task OpenAsync(string id)
     {
         if (_state != "ready") return; // a read queued behind a slow reopen would time out and kill it
-        var request = _opening = ++_request;
+        var request = _opening = ++_request; var typing = Typing;
         try
         {
             var document = await _source!.ReadAsync(id);
-            if (request != _request) return; // a newer navigation won
+            // Someone who started typing meanwhile stays there. The focus event comes too late to rely on, so ask where the focus is.
+            if (request != _request || Typing && !typing) return;
             _reading.Add(document); Read(document);
             Acknowledge("open");
         }
@@ -256,7 +256,7 @@ public sealed partial class MainWindow : Window
                 DetailScroll.ChangeView(null, _scrollTo, null); e.Handled = true; break;
             case VirtualKey.Left or VirtualKey.Right when Detail.Visibility == Visibility.Visible && !ReferenceEquals(e.OriginalSource, Idea): Along(e.Key == VirtualKey.Left ? -1 : 1); e.Handled = true; break;
             case VirtualKey.F5 when _state == "failed": _restarts = 0; _state = "starting"; _ = ConnectAsync(); e.Handled = true; break;
-            case VirtualKey.F6: if (ReferenceEquals(FocusManager.GetFocusedElement(Root.XamlRoot), Idea)) CloseDetail(true); else Idea.Focus(FocusState.Keyboard); e.Handled = true; break;
+            case VirtualKey.F6: if (Typing) CloseDetail(true); else Idea.Focus(FocusState.Keyboard); e.Handled = true; break;
             case VirtualKey.F9 when _test: _frames.Clear(); _rebuild.Clear(); _lastFrame = 0; break; // start of a measured segment
             case VirtualKey.F11 when _test: _ = Fault("exit"); break;
             case VirtualKey.F12 when _test: _ = Fault("hang"); break;

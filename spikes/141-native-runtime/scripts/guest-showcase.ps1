@@ -42,9 +42,10 @@ try {
 
   $opens = (Wait-For { param($c) $true } 5).latency.open.count; $stayed = 0; foreach ($n in 1..10) { Press Enter; Press Esc; Start-Sleep -Milliseconds 400; $c = Wait-For { param($c) $true } 5; if ($c.view -eq 'items' -and $c.center -eq 'readme' -and $c.focusItem -eq 'graph-network') { $stayed++ } }
   Check 'Escape right after Enter cancels the open and stays on the topic' ($stayed -eq 10 -and $c.latency.open.count -eq $opens) "$stayed of 10, $($c.latency.open.count - $opens) opened anyway, at $($c.center) / $($c.focusItem), view $($c.view)"
-  Press Enter; Press F6; Start-Sleep -Milliseconds 800; $c = Wait-For { param($c) $true } 5
-  Check 'an item that is still opening does not take focus from typing' ($c.focusedControl -eq 'Idea' -and $c.view -eq 'items' -and $c.latency.open.count -eq $opens) "$($c.focusedControl), view $($c.view)"
-  Press F6; $c = Wait-For { param($c) $c.view -eq 'items' -and $c.focusedControl -eq 'Items' } 5
+  $kept = 0; foreach ($n in 1..10) {
+    Press Enter; Press F6; Start-Sleep -Milliseconds 400; $c = Wait-For { param($c) $true } 5; if ($c.focusedControl -eq 'Idea' -and $c.view -eq 'items') { $kept++ }
+    Press F6; [void](Wait-For { param($c) $c.view -eq 'items' -and $c.focusedControl -eq 'Items' } 5) }
+  Check 'an item that is still opening does not take focus from typing' ($kept -eq 10 -and (Context).latency.open.count -eq $opens) "$kept of 10, $((Context).latency.open.count - $opens) opened anyway"
 
   # Real text is far more varied than the fixture, so open everything this topic reaches.
   Press F9; $opened = 0; $empty = 0; for ($i = 0; $i -lt 60; $i++) { Press Up; Start-Sleep -Milliseconds 30 }
