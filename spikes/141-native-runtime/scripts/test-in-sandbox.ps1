@@ -1,6 +1,6 @@
 # Runs one guest script against the packaged app in a fresh, offline Windows Sandbox. Stops only the Sandbox it started.
-# guest.ps1 holds the main checks. guest-showcase.ps1 checks the map and reading view on kbexplorer's public content.
-param([ValidateSet('guest', 'guest-showcase')][string]$Script = 'guest')
+# guest.ps1 holds the main checks. guest-showcase.ps1 checks the map and reading view on kbexplorer's public content. guest-follow.ps1 only measures.
+param([ValidateSet('guest', 'guest-showcase', 'guest-follow')][string]$Script = 'guest')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot; $in = "$root\artifacts\in"; $out = "$root\artifacts\out-$Script"
 if (@((wsb list --raw | ConvertFrom-Json).WindowsSandboxEnvironments).Where({ $_ }).Count) { throw 'A Windows Sandbox is already running. Not touching it.' }

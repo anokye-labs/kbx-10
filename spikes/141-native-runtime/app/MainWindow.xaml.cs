@@ -106,7 +106,8 @@ public sealed partial class MainWindow : Window
     private async Task<bool> ShowAsync(string id, string? focus, bool recovering = false)
     {
         var request = ++_request;
-        var around = await _source!.AroundAsync(id, 500); var nodes = around.Items;
+        var t0 = Stopwatch.GetTimestamp(); var gc0 = GC.GetTotalPauseDuration(); var g2 = GC.CollectionCount(2);
+        var around = await _source!.AroundAsync(id, 500); var nodes = around.Items; var t1 = Stopwatch.GetTimestamp();
         if (request != _request) return false; // a newer navigation won
         var inList = FocusManager.GetFocusedElement(Root.XamlRoot) is ListViewItem;
         var typing = _readyMs != 0 && Typing; // the map may change, but the focus stays
@@ -115,9 +116,9 @@ public sealed partial class MainWindow : Window
         var began = Stopwatch.GetTimestamp();
         Items.ItemsSource = _items = Describe(id, around); // one change, not 499
         _session.Center = id;
-        _topic = nodes.First(n => n.Id == id);
+        _topic = nodes.First(n => n.Id == id); var t2 = Stopwatch.GetTimestamp();
         if (!keepPlace) CloseDetail(false);
-        Map.Show(id, around);
+        Map.Show(id, around); var t3 = Stopwatch.GetTimestamp();
         ShowHeading();
         var target = _items.FirstOrDefault(i => i.Id == focus) ?? _items.FirstOrDefault();
         Items.SelectedItem = target;
@@ -127,8 +128,13 @@ public sealed partial class MainWindow : Window
         if (_test) _rebuild.Add(Stopwatch.GetElapsedTime(began).TotalMilliseconds);
         if ((!keepPlace && !typing) || inList) (Items.ContainerFromItem(target) as Control)?.Focus(FocusState.Keyboard);
         ShowStatus();
+        var t4 = Stopwatch.GetTimestamp(); _stage = [Ms(t0, t1), Ms(t1, t2), Ms(t2, t3), Ms(t3, t4), Math.Round((GC.GetTotalPauseDuration() - gc0).TotalMilliseconds, 1), GC.CollectionCount(2) - g2, nodes.Count]; _stageFrom = t0; _stageTo = t4;
         return true;
     }
+
+    // Where the time of a followed relationship goes. Read by scripts/guest-follow.ps1.
+    private double[] _stage = []; private long _stageFrom, _stageTo; private readonly List<double[]> _follows = [];
+    private static double Ms(long a, long b) => Math.Round(Stopwatch.GetElapsedTime(a, b).TotalMilliseconds, 1);
 
     private static List<Item> Describe(string topic, Around around)
     {
@@ -293,6 +299,7 @@ public sealed partial class MainWindow : Window
             CompositionTarget.Rendered -= Rendered;
             if (!_latency.TryGetValue(name, out var list)) _latency[name] = list = [];
             list.Add(Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+            if (name == "explore") { var end = Stopwatch.GetTimestamp(); _follows.Add([Ms(start, end), Ms(start, _stageFrom), .. _stage, Ms(_stageTo, end)]); }
         }
         CompositionTarget.Rendered += Rendered;
     }
@@ -312,7 +319,7 @@ public sealed partial class MainWindow : Window
         var focused = Root.XamlRoot is { } root ? FocusManager.GetFocusedElement(root) as FrameworkElement : null;
         var context = new
         {
-            writtenAt = DateTimeOffset.Now, state = _state, problem = _problem, recoveries = Recoveries, readyMs = Math.Round(_readyMs),
+            follows = _follows.TakeLast(400), writtenAt = DateTimeOffset.Now, state = _state, problem = _problem, recoveries = Recoveries, readyMs = Math.Round(_readyMs),
             view = Detail.Visibility == Visibility.Visible ? "detail" : "items", center = _session.Center, focusItem = _session.Focus,
             focusedControl = focused is ListViewItem ? "Items" : focused?.Name, set = _set, listItems = _items.Count, totalRelated = _total, marks = Map.Marks, map = new { names = Map.Names, icons = Map.Icons, lines = Map.LinesDrawn, lineStyles = Map.LineStyles, width = Map.ActualWidth, height = Map.ActualHeight },
             reading = _reading.Select(r => r.Item.Id), relatedToOpen = _reading.LastOrDefault()?.Related.Count ?? 0, blocks = _reader?.Blocks ?? 0, blocksShown = _reader is null ? 0 : Page.Children.Count, pageComplete = _reader?.Complete ?? false, textLinks = _reader?.Links.Count ?? 0, relatedShown = RelatedBar.Children.Count, scrolled = DetailScroll.VerticalOffset, scrollable = DetailScroll.ScrollableHeight, rebuildMs = new { count = _rebuild.Count, p50 = P(_rebuild, .5), max = P(_rebuild, 1) },
