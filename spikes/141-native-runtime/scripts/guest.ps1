@@ -38,16 +38,17 @@ try {
   Press Esc; $back = Wait-For { param($c) $c.center -eq $before.center } 5
   Check 'Escape returns to the same place' ($back -and $back.focusItem -eq $before.focusItem) "$($back.center) / $($back.focusItem), expected $($before.focusItem)"
   # Waits for each step. With fixed pauses, keys queued up while the 500-item view was rebuilt and 16 of 100 follows were lost.
-  Press F9
+  Press F9; $follows = (Context).latency.explore.count; $good = 0
   foreach ($n in 1..100) {
-    Press Enter; [void](Wait-For { param($c) $c.focusedControl -eq 'Explore' } 5)
-    Press Enter; [void](Wait-For { param($c) $c.center -eq $before.focusItem -and $c.focusedControl -eq 'Items' } 5)
-    Press Esc; [void](Wait-For { param($c) $c.center -eq $before.center -and $c.focusedControl -eq 'Items' } 5)
+    Press Enter; $a = Wait-For { param($c) $c.focusedControl -eq 'Explore' } 5
+    Press Enter; $b = Wait-For { param($c) $c.center -eq $before.focusItem -and $c.focusedControl -eq 'Items' } 5
+    Press Esc; $d = Wait-For { param($c) $c.center -eq $before.center -and $c.focusedControl -eq 'Items' } 5
+    if ($a -and $b -and $d) { $good++ }
   }
   $facts.rebuildMs = (Context).rebuildMs; $facts.map = (Context).map
   $facts.navigationFramesMs = (Wait-For { param($c) $true } 5).frames # a long frame here is time the app cannot react to a key
-  $c = Wait-For { param($c) $c.latency.explore.count -ge 100 -and $c.center -eq $before.center } 10
-  Check 'following and going back 100 times ends in the same place' ($c -and $c.focusItem -eq $before.focusItem) "$((Context).latency.explore.count) follows, at $((Context).center) / $((Context).focusItem)"
+  $c = Wait-For { param($c) $c.latency.explore.count -ge $follows + 100 -and $c.center -eq $before.center } 10
+  Check 'following and going back 100 times ends in the same place' ($c -and $good -eq 100 -and $c.focusItem -eq $before.focusItem) "$good of 100 round trips completed, at $((Context).center) / $((Context).focusItem)"
 
   Press F6; Start-Sleep -Milliseconds 300
   foreach ($n in 1..105) { [Windows.Forms.SendKeys]::SendWait("idea $n"); Press Enter; Start-Sleep -Milliseconds 60 }
@@ -82,6 +83,10 @@ try {
   $facts.startsMs = $starts # one first launch, then warm relaunches
   Stop-Process -Id $app.Id -Force; Start-Sleep -Milliseconds 700; Set-Content "$state\session.json" '{ broken'; $c = Launch
   Check 'an unreadable draft is kept and reported on screen' ($c -and $c.status -like '*could not be read*related items*' -and (Get-Content "$state\session.json.unreadable" -Raw) -like '{ broken*') "status '$($c.status)'"
+  foreach ($bad in '{"Ideas":null}', '{"Trail":["broken"]}', 'null') {
+    Stop-Process -Id $app.Id -Force; Start-Sleep -Milliseconds 700; Set-Content "$state\session.json" $bad -NoNewline; $c = Launch
+    Check "valid JSON that is not a draft is kept too: $bad" ($c -and $c.status -like '*could not be read*' -and (Get-Content "$state\session.json.unreadable" -Raw) -eq $bad) "status '$($c.status)'"
+  }
   $crash = Test-Path "$state\crash.txt"; if ($crash) { Copy-Item "$state\crash.txt" $out }
   Check 'the app never crashed' (-not $crash) '' # before uninstall deletes the evidence
 

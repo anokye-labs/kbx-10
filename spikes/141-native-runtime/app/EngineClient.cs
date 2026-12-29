@@ -35,7 +35,13 @@ public sealed class EngineClient : IDisposable
         info.Environment.Remove("NODE_OPTIONS"); // a machine-wide setting must not change the bundled runtime
         _job = CreateKillOnCloseJob();
         _process = Process.Start(info) ?? throw new InvalidOperationException("The Engine did not start");
-        AssignProcessToJobObject(_job, _process.Handle); // a stuck Engine must not outlive a killed app
+        // A stuck Engine must not outlive a killed app. Without this link it would, so do not carry on without it.
+        if (!AssignProcessToJobObject(_job, _process.Handle))
+        {
+            var error = new Win32Exception(Marshal.GetLastPInvokeError());
+            _process.Kill(); _process.Dispose(); CloseHandle(_job);
+            throw new IOException("The Engine could not be tied to the app: " + error.Message, error);
+        }
         _ = Task.Run(ReadAsync);
         _ = Task.Run(async () => { while (await _process.StandardError.ReadLineAsync() is { } line) Debug.WriteLine(line); });
     }

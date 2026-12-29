@@ -47,6 +47,8 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         AppWindow.SetPresenter(AppWindowPresenterKind.FullScreen);
         Items.SelectionChanged += OnFocusChanged;
+        // Someone who starts typing, by key or by pointer, must not be pulled back by an item that is still opening.
+        Idea.GotFocus += (_, _) => { if (_state == "ready") { _request++; _opening = 0; } };
         Map.Legend = Legend;
         Map.Picked += id => { if (_items.FirstOrDefault(i => i.Id == id) is { } item) { Items.SelectedItem = item; Items.ScrollIntoView(item); _ = OpenAsync(id); } };
         Root.AddHandler(UIElement.PreviewKeyDownEvent, new KeyEventHandler(OnKey), true);
@@ -236,7 +238,7 @@ public sealed partial class MainWindow : Window
             VirtualKey.Enter when ReferenceEquals(e.OriginalSource, Idea) => "idea", _ => null };
         if (_test && name is not null && !e.KeyStatus.WasKeyDown) _pending.Add((name, Stopwatch.GetTimestamp()));
         // Someone who has moved on must not be pulled back by an item that is still opening. During recovery the number belongs to the refresh.
-        if (_state == "ready" && (e.Key == VirtualKey.F6 || e.Key == VirtualKey.Escape && Detail.Visibility == Visibility.Visible)) _request++;
+        if (_state == "ready" && e.Key == VirtualKey.Escape && Detail.Visibility == Visibility.Visible) _request++;
         switch (e.Key)
         {
             // Escape right after Enter means "not that one". It used to go back a whole topic.

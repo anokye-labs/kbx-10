@@ -15,7 +15,13 @@ public sealed class Session
     public static (Session Session, string? Problem) Load(string path)
     {
         if (!File.Exists(path)) return (new(), null);
-        try { return (JsonSerializer.Deserialize<Session>(File.ReadAllText(path)) ?? new(), null); }
+        try
+        {
+            var read = JsonSerializer.Deserialize<Session>(File.ReadAllText(path));
+            // JSON can be valid and still not be a draft, for example with no list of ideas.
+            if (read is not { Ideas: not null, Trail: not null, Typed: not null } || read.Ideas.Contains(null!) || read.Trail.Any(t => t?.Split('\n').Length != 2)) throw new JsonException("Not a draft");
+            return (read, null);
+        }
         catch (Exception error) when (error is JsonException or IOException)
         {
             File.Copy(path, path + ".unreadable", true); // keep the evidence, never overwrite it silently

@@ -13,7 +13,8 @@ $build | ConvertTo-Json | Set-Content "$in\build.json"
 Copy-Item "$root\artifacts\kbx10-spike.msix", "$PSScriptRoot\$Script.ps1", "$PSScriptRoot\guest-lib.ps1" $in
 # Only the public certificate enters the Sandbox. Nothing is trusted on this computer.
 $sig = Get-AuthenticodeSignature "$in\kbx10-spike.msix"; [IO.File]::WriteAllBytes("$in\test.cer", $sig.SignerCertificate.Export('Cert'))
-$config = "<Configuration><Networking>Disable</Networking><VGpu>Enable</VGpu><ClipboardRedirection>Disable</ClipboardRedirection><AudioInput>Disable</AudioInput><VideoInput>Disable</VideoInput><MappedFolders><MappedFolder><HostFolder>$in</HostFolder><SandboxFolder>C:\kbx\in</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder><MappedFolder><HostFolder>$out</HostFolder><SandboxFolder>C:\kbx\out</SandboxFolder><ReadOnly>false</ReadOnly></MappedFolder></MappedFolders></Configuration>"
+$inXml = [Security.SecurityElement]::Escape($in); $outXml = [Security.SecurityElement]::Escape($out)
+$config = "<Configuration><Networking>Disable</Networking><VGpu>Enable</VGpu><ClipboardRedirection>Disable</ClipboardRedirection><AudioInput>Disable</AudioInput><VideoInput>Disable</VideoInput><MappedFolders><MappedFolder><HostFolder>$inXml</HostFolder><SandboxFolder>C:\kbx\in</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder><MappedFolder><HostFolder>$outXml</HostFolder><SandboxFolder>C:\kbx\out</SandboxFolder><ReadOnly>false</ReadOnly></MappedFolder></MappedFolders></Configuration>"
 $id = (wsb start --raw --config $config | ConvertFrom-Json).Id
 if (-not $id) { throw 'Windows Sandbox did not start' }
 try {
