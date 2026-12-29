@@ -1,0 +1,255 @@
+built
+== run 1 exit=0 13:28:59
+PASS  the machine is offline  [tcp 1.1.1.1:443 reachable=False]
+PASS  the signed package installs  [AnokyeLabs.Kbx10Spike_0.0.1.0_x64__pq41bb5deg8xa signature=Developer]
+PASS  first launch becomes usable  [5602 ms from process start]
+PASS  the published Engine loaded the approved fixture  [10000 nodes, 50000 relationships, Engine 0.2.2]
+PASS  the largest topic creates 500 map marks and says what was left out  [500 unlabelled marks, 499 list items (scrolled), status '499 of 510 related items. Local copy from 2026-12-29']
+PASS  keyboard focus starts on an item  [Items]
+PASS  UI Automation reads the heading and the focused item  [heading='Onboarding in strategy 1' focus='Partners in delivery 8' ControlType.ListItem]
+PASS  main controls have automation ids  [missing: ]
+PASS  the app survives its context file being read  [held open 137 times]
+PASS  Down moves focus through the list  [110 moves measured]
+PASS  Enter opens and Escape closes detail  [open=105 close=105]
+PASS  detail moves focus to its action  [Explore]
+PASS  a relationship can be followed  [topic-000 to item-00100]
+PASS  Escape returns to the same place  [topic-000 / item-00100, expected item-00100]
+PASS  following and going back 100 times ends in the same place  [101 follows, at topic-000 / item-00100]
+PASS  ideas can be added by keyboard  [105 of 105]
+PASS  no browser component is loaded  [modules: ]
+PASS  an Engine crash recovers in place while Enter is pressed  [3906 ms; topic-000 / item-00100]
+PASS  a stuck Engine is replaced  [8565 ms including the 5 s limit]
+PASS  recovery does not interrupt typing  [typed 'half an idea', focus Idea]
+PASS  a killed app leaves no Engine process  [pid 5040]
+PASS  relaunch restores every idea, the unfinished one and the place  [105 ideas, text identical=True, typed 'half an idea', topic-000 / item-00100, 4769 ms]
+PASS  an unreadable draft is kept and reported on screen  [status 'The last draft could not be read. A copy was kept. 499 of 510 related items. Local copy from 2026-12-29']
+PASS  the app never crashed  []
+PASS  uninstall removes the app  []
+
+Approved gates (this Sandbox is not the reference device, so these are not acceptance results):
+
+gate               limitMs measuredMs samples result
+----               ------- ---------- ------- ------
+input p95: focus       100      40.10     110 within limit here
+input p95: open        100      42.30     206 within limit here
+input p95: close       100      33.30     105 within limit here
+input p95: explore     100     112.40     101 over limit here
+input p95: idea        100      32.20     105 within limit here
+frame p95            16.70      32.60     835 not measurable here: remote display adapter
+frame p99            33.30         34     835 not measurable here: remote display adapter
+cold start            8000       5602       1 too few samples, needs 20
+crash relaunch       10000       4743       1 within limit here
+
+
+{
+  "build": {
+    "commit": "bba5474179a136c0c18ec78e8df1d7267456e165",
+    "uncommittedChanges": false,
+    "node": "v26.3.0",
+    "msixSha256": "1DD8F89C9146BB1850707B48E92D0A96F37FD3818B376E37AD28B40C2A6B44C0",
+    "tests": {
+      "commit": "bba5474179a136c0c18ec78e8df1d7267456e165",
+      "uncommittedChanges": false,
+      "guestSha256": "DE993C351A0B7981E1E364946D9C05D41A83A127989A9CEB56C614F120956876"
+    }
+  },
+  "os": "Microsoft Windows 11 Enterprise Insider Preview 10.0.26100",
+  "cpus": 32,
+  "memoryGB": 4,
+  "gpu": "NVIDIA GeForce RTX 5090, Microsoft Remote Display Adapter",
+  "screen": "{X=0,Y=0,Width=3050,Height=1668}",
+  "systemNode": false,
+  "installSeconds": 7,
+  "view": "2033.3333740234375x1112 scale 1.5",
+  "engine": "0.2.2",
+  "engineLoadMs": 3291,
+  "uiThreadFramesMs": {
+    "count": 835,
+    "p50": 31.3,
+    "p95": 32.6,
+    "p99": 34,
+    "max": 43.9,
+    "over100": 0
+  },
+  "navigationFramesMs": {
+    "count": 2431,
+    "p50": 31.2,
+    "p95": 51.5,
+    "p99": 356.5,
+    "max": 513.8,
+    "over100": 100
+  },
+  "latencyMs": {
+    "focus": {
+      "count": 110,
+      "p50": 24.9,
+      "p95": 40.1,
+      "max": 41.3
+    },
+    "open": {
+      "count": 206,
+      "p50": 27,
+      "p95": 42.3,
+      "max": 67.6
+    },
+    "close": {
+      "count": 105,
+      "p50": 18.5,
+      "p95": 33.3,
+      "max": 34.6
+    },
+    "explore": {
+      "count": 101,
+      "p50": 60.3,
+      "p95": 112.4,
+      "max": 214.3
+    },
+    "idea": {
+      "count": 105,
+      "p50": 20.8,
+      "p95": 32.2,
+      "max": 37.5
+    }
+  },
+  "engineCrashRecoveryMs": 3906,
+  "aliveAfterHangKey": true,
+  "engineHangRecoveryMs": 8563,
+  "relaunchMs": 4743,
+  "startsMs": [
+    5602,
+    4235,
+    3903,
+    4319,
+    4258,
+    3890
+  ]
+}
+
+== run 2 exit=0 13:33:31
+PASS  the machine is offline  [tcp 1.1.1.1:443 reachable=False]
+PASS  the signed package installs  [AnokyeLabs.Kbx10Spike_0.0.1.0_x64__pq41bb5deg8xa signature=Developer]
+PASS  first launch becomes usable  [4629 ms from process start]
+PASS  the published Engine loaded the approved fixture  [10000 nodes, 50000 relationships, Engine 0.2.2]
+PASS  the largest topic creates 500 map marks and says what was left out  [500 unlabelled marks, 499 list items (scrolled), status '499 of 510 related items. Local copy from 2026-12-29']
+PASS  keyboard focus starts on an item  [Items]
+PASS  UI Automation reads the heading and the focused item  [heading='Onboarding in strategy 1' focus='Partners in delivery 8' ControlType.ListItem]
+PASS  main controls have automation ids  [missing: ]
+PASS  the app survives its context file being read  [held open 126 times]
+PASS  Down moves focus through the list  [110 moves measured]
+PASS  Enter opens and Escape closes detail  [open=105 close=105]
+PASS  detail moves focus to its action  [Explore]
+PASS  a relationship can be followed  [topic-000 to item-00100]
+PASS  Escape returns to the same place  [topic-000 / item-00100, expected item-00100]
+PASS  following and going back 100 times ends in the same place  [101 follows, at topic-000 / item-00100]
+PASS  ideas can be added by keyboard  [105 of 105]
+PASS  no browser component is loaded  [modules: ]
+PASS  an Engine crash recovers in place while Enter is pressed  [3520 ms; topic-000 / item-00100]
+PASS  a stuck Engine is replaced  [8451 ms including the 5 s limit]
+PASS  recovery does not interrupt typing  [typed 'half an idea', focus Idea]
+PASS  a killed app leaves no Engine process  [pid 4980]
+PASS  relaunch restores every idea, the unfinished one and the place  [105 ideas, text identical=True, typed 'half an idea', topic-000 / item-00100, 4315 ms]
+PASS  an unreadable draft is kept and reported on screen  [status 'The last draft could not be read. A copy was kept. 499 of 510 related items. Local copy from 2026-12-29']
+PASS  the app never crashed  []
+PASS  uninstall removes the app  []
+
+Approved gates (this Sandbox is not the reference device, so these are not acceptance results):
+
+gate               limitMs measuredMs samples result
+----               ------- ---------- ------- ------
+input p95: focus       100         40     110 within limit here
+input p95: open        100      40.40     206 within limit here
+input p95: close       100      32.50     105 within limit here
+input p95: explore     100     147.70     101 over limit here
+input p95: idea        100      33.50     105 within limit here
+frame p95            16.70      32.80     840 not measurable here: remote display adapter
+frame p99            33.30      34.80     840 not measurable here: remote display adapter
+cold start            8000       4629       1 too few samples, needs 20
+crash relaunch       10000       4287       1 within limit here
+
+
+{
+  "build": {
+    "commit": "bba5474179a136c0c18ec78e8df1d7267456e165",
+    "uncommittedChanges": false,
+    "node": "v26.3.0",
+    "msixSha256": "1DD8F89C9146BB1850707B48E92D0A96F37FD3818B376E37AD28B40C2A6B44C0",
+    "tests": {
+      "commit": "bba5474179a136c0c18ec78e8df1d7267456e165",
+      "uncommittedChanges": false,
+      "guestSha256": "DE993C351A0B7981E1E364946D9C05D41A83A127989A9CEB56C614F120956876"
+    }
+  },
+  "os": "Microsoft Windows 11 Enterprise Insider Preview 10.0.26100",
+  "cpus": 32,
+  "memoryGB": 4,
+  "gpu": "NVIDIA GeForce RTX 5090, Microsoft Remote Display Adapter",
+  "screen": "{X=0,Y=0,Width=3050,Height=1668}",
+  "systemNode": false,
+  "installSeconds": 6.4,
+  "view": "2033.3333740234375x1112 scale 1.5",
+  "engine": "0.2.2",
+  "engineLoadMs": 2846,
+  "uiThreadFramesMs": {
+    "count": 840,
+    "p50": 31.2,
+    "p95": 32.8,
+    "p99": 34.8,
+    "max": 43.2,
+    "over100": 0
+  },
+  "navigationFramesMs": {
+    "count": 2426,
+    "p50": 31.3,
+    "p95": 50.6,
+    "p99": 327.3,
+    "max": 509.1,
+    "over100": 100
+  },
+  "latencyMs": {
+    "focus": {
+      "count": 110,
+      "p50": 24,
+      "p95": 40,
+      "max": 41.6
+    },
+    "open": {
+      "count": 206,
+      "p50": 26.4,
+      "p95": 40.4,
+      "max": 60.1
+    },
+    "close": {
+      "count": 105,
+      "p50": 18.1,
+      "p95": 32.5,
+      "max": 34
+    },
+    "explore": {
+      "count": 101,
+      "p50": 59.4,
+      "p95": 147.7,
+      "max": 196.3
+    },
+    "idea": {
+      "count": 105,
+      "p50": 21.1,
+      "p95": 33.5,
+      "max": 42.7
+    }
+  },
+  "engineCrashRecoveryMs": 3519,
+  "aliveAfterHangKey": true,
+  "engineHangRecoveryMs": 8448,
+  "relaunchMs": 4287,
+  "startsMs": [
+    4629,
+    3818,
+    4444,
+    4206,
+    5238,
+    4239
+  ]
+}
+
+
+[exited with code 0]

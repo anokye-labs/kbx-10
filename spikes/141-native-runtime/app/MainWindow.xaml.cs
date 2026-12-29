@@ -1,0 +1,268 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Text.Json;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Shapes;
+using Windows.System;
+using Path = System.IO.Path;
+
+namespace Kbx10Spike;
+
+public sealed partial class MainWindow : Window
+{
+    private readonly bool _test = Environment.GetCommandLineArgs().Contains("--test");
+    private readonly string _data = Windows.Storage.ApplicationData.Current.LocalFolder.Path;
+    private readonly string _engineFolder = Path.Combine(AppContext.BaseDirectory, "engine");
+    private List<Item> _items = [];
+    private readonly Dictionary<string, Ellipse> _marks = [];
+    private readonly List<Ellipse> _pool = []; // building 500 shapes for every view froze the app for up to half a second
+    private readonly SolidColorBrush _plain = new(Microsoft.UI.Colors.SteelBlue), _chosen = new(Microsoft.UI.Colors.Gold);
+    private readonly List<double> _rebuild = [];
+    private readonly Session _session;
+    private readonly string? _sessionProblem;
+    private IKnowledgeSource? _source;
+    private Opened? _opened;
+    private int _restarts, _request, _total;
+    private bool _saved = true;
+    private double _readyMs;
+    private string _state = "starting";
+    private string? _problem;
+
+    // Test-only measurements. Rendering ticks are UI-thread frames, not proof of what the display showed.
+    private readonly List<double> _frames = [];
+    private readonly Dictionary<string, List<double>> _latency = [];
+    private readonly List<(string Name, long Start)> _pending = [];
+    private long _lastFrame;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        AppWindow.SetPresenter(AppWindowPresenterKind.FullScreen);
+        Items.SelectionChanged += OnFocusChanged;
+        Root.AddHandler(UIElement.PreviewKeyDownEvent, new KeyEventHandler(OnKey), true);
+        (_session, _sessionProblem) = Session.Load(SessionPath);
+        Idea.Text = _session.Typed;
+        ShowIdeas();
+        Closed += (_, _) => { Save(); _source?.Dispose(); };
+        var autosave = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+        autosave.Tick += (_, _) => Save();
+        autosave.Start();
+        if (_test) StartMeasuring();
+        _ = ConnectAsync();
+    }
+
+    private string SessionPath => Path.Combine(_data, "session.json");
+
+    private async Task ConnectAsync()
+    {
+        while (true)
+        {
+            try
+            {
+                _source?.Dispose();
+                string? lost = null;
+                var source = _source = new LocalEngineSource(_engineFolder, _test);
+                source.Lost += reason => DispatcherQueue.TryEnqueue(() => { lost = reason; if (ReferenceEquals(source, _source) && _state == "ready") _ = RecoverAsync(reason); });
+                _opened = await source.OpenAsync();
+                try { await ShowAsync(_session.Center ?? _opened.Start, _session.Focus, _readyMs != 0); }
+                catch (ItemMissingException) { await ShowAsync(_opened.Start, null); }
+                if (lost is not null) throw new IOException(lost); // it went away while we were still opening it
+                _state = "ready"; _problem = _sessionProblem; _restarts = 0;
+                if (_readyMs == 0) _readyMs = (DateTime.Now - Process.GetCurrentProcess().StartTime).TotalMilliseconds;
+                ShowStatus();
+                return;
+            }
+            catch (Exception error)
+            {
+                _problem = error.Message;
+                if (++_restarts >= 3) { _state = "failed"; Status.Text = $"The knowledge set could not be opened. {(_saved ? "Your ideas are saved." : "Your latest ideas are NOT saved.")} Press F5 to retry."; return; }
+                await Task.Delay(500 * _restarts);
+            }
+        }
+    }
+
+    private async Task RecoverAsync(string reason)
+    {
+        _state = "recovering"; _problem = reason; Recoveries++;
+        Status.Text = "Reconnecting. What you see may be out of date.";
+        Save();
+        await ConnectAsync();
+    }
+    private int Recoveries { get; set; }
+
+    /// <param name="recovering">Refresh the data under someone who is typing or reading, without moving them.</param>
+    private async Task<bool> ShowAsync(string id, string? focus, bool recovering = false)
+    {
+        var request = ++_request;
+        var (nodes, total) = await _source!.AroundAsync(id, 500);
+        if (request != _request) return false; // a newer navigation won
+        var inList = FocusManager.GetFocusedElement(Root.XamlRoot) is ListViewItem;
+        var keepPlace = recovering && (Detail.Visibility == Visibility.Visible || ReferenceEquals(FocusManager.GetFocusedElement(Root.XamlRoot), Idea));
+        _total = total - 1;
+        var began = Stopwatch.GetTimestamp();
+        Items.ItemsSource = _items = nodes.Where(n => n.Id != id).ToList(); // one change, not 499
+        _session.Center = id;
+        Heading.Text = nodes.First(n => n.Id == id).Title;
+        if (!keepPlace) CloseDetail(false);
+        DrawMap(nodes);
+        var target = _items.FirstOrDefault(i => i.Id == focus) ?? _items.FirstOrDefault();
+        Items.SelectedItem = target;
+        if (target is null) { ShowStatus(); return true; }
+        Items.ScrollIntoView(target);
+        Items.UpdateLayout();
+        if (_test) _rebuild.Add(Stopwatch.GetElapsedTime(began).TotalMilliseconds);
+        if (!keepPlace || inList) (Items.ContainerFromItem(target) as Control)?.Focus(FocusState.Keyboard);
+        ShowStatus();
+        return true;
+    }
+
+    // 500 items cannot each carry a 36 px label at 1080p, so the map shows marks and the list carries the words.
+    private void DrawMap(IReadOnlyList<Item> nodes)
+    {
+        _marks.Clear();
+        while (_pool.Count < nodes.Count) { var made = new Ellipse(); _pool.Add(made); Map.Children.Add(made); }
+        for (var i = nodes.Count; i < _pool.Count; i++) _pool[i].Opacity = 0;
+        double w = Math.Max(Map.ActualWidth, 400), h = Math.Max(Map.ActualHeight, 400);
+        for (var i = 0; i < nodes.Count; i++)
+        {
+            var radius = Math.Sqrt((i + 0.5) / nodes.Count) * 0.46; var angle = i * 2.399963;
+            var mark = _pool[i]; mark.Width = mark.Height = 14; mark.Fill = _plain; mark.Opacity = 1;
+            Canvas.SetLeft(mark, w / 2 + Math.Cos(angle) * radius * w - 7); Canvas.SetTop(mark, h / 2 + Math.Sin(angle) * radius * h - 7);
+            _marks[nodes[i].Id] = mark;
+        }
+    }
+
+    private void OnFocusChanged(object sender, SelectionChangedEventArgs e)
+    {
+        foreach (var old in e.RemovedItems.OfType<Item>()) if (_marks.TryGetValue(old.Id, out var m)) { m.Fill = _plain; m.Width = m.Height = 14; }
+        if (Items.SelectedItem is not Item now) return;
+        if (_marks.TryGetValue(now.Id, out var mark)) { mark.Fill = _chosen; mark.Width = mark.Height = 28; }
+        _session.Focus = now.Id;
+        Acknowledge("focus");
+    }
+
+    private async void OnItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is not Item item || _state != "ready") return; // a read queued behind a slow reopen would time out and kill it
+        try
+        {
+            var body = await _source!.ReadAsync(item.Id);
+            DetailText.Text = item.Title + "\n\n" + body;
+            Detail.Visibility = Visibility.Visible;
+            DetailScroll.ChangeView(null, 0, null, true);
+            Explore.Tag = item.Id;
+            Explore.Focus(FocusState.Keyboard);
+            Acknowledge("open");
+        }
+        catch (Exception error) when (error is IOException or TimeoutException or ItemMissingException) { Report(error); }
+    }
+
+    private void OnExplore(object sender, RoutedEventArgs e)
+    {
+        if (Explore.Tag is not string id || _state != "ready") return;
+        var here = _session.Center + "\n" + _session.Focus;
+        _ = GoAsync(id, null, () => _session.Trail.Add(here));
+    }
+
+    private async Task GoAsync(string id, string? focus, Action arrived, Action? gone = null)
+    {
+        try { if (await ShowAsync(id, focus)) { arrived(); Acknowledge("explore"); } }
+        catch (ItemMissingException error) when (gone is not null) { gone(); Report(error); }
+        catch (Exception error) when (error is IOException or TimeoutException or ItemMissingException) { Report(error); }
+    }
+
+    private void Report(Exception error) { _problem = error.Message; if (_state == "ready") Status.Text = "That did not open. Try again."; }
+
+    private void CloseDetail(bool refocus)
+    {
+        Detail.Visibility = Visibility.Collapsed;
+        if (refocus && Items.SelectedItem is { } item) { (Items.ContainerFromItem(item) as Control)?.Focus(FocusState.Keyboard); Acknowledge("close"); }
+    }
+
+    private void OnKey(object sender, KeyRoutedEventArgs e)
+    {
+        var name = e.Key switch { VirtualKey.Up or VirtualKey.Down => "focus", VirtualKey.Escape when Detail.Visibility == Visibility.Visible => "close",
+            VirtualKey.Enter when e.OriginalSource is ListViewItem => "open", VirtualKey.Enter when ReferenceEquals(e.OriginalSource, Explore) => "explore",
+            VirtualKey.Enter when ReferenceEquals(e.OriginalSource, Idea) => "idea", _ => null };
+        if (_test && name is not null && !e.KeyStatus.WasKeyDown) _pending.Add((name, Stopwatch.GetTimestamp()));
+        switch (e.Key)
+        {
+            case VirtualKey.Escape when Detail.Visibility == Visibility.Visible: CloseDetail(true); e.Handled = true; break;
+            case VirtualKey.Escape when _session.Trail.Count > 0 && _state == "ready":
+                var place = _session.Trail[^1]; var back = place.Split('\n');
+                void Drop() { if (_session.Trail.LastOrDefault() == place) _session.Trail.RemoveAt(_session.Trail.Count - 1); }
+                _ = GoAsync(back[0], back[1], Drop, Drop); e.Handled = true; break;
+            case VirtualKey.Up or VirtualKey.Down when ReferenceEquals(e.OriginalSource, Explore):
+                DetailScroll.ChangeView(null, DetailScroll.VerticalOffset + (e.Key == VirtualKey.Up ? -200 : 200), null); e.Handled = true; break;
+            case VirtualKey.F5 when _state == "failed": _restarts = 0; _state = "starting"; _ = ConnectAsync(); e.Handled = true; break;
+            case VirtualKey.F6: if (ReferenceEquals(FocusManager.GetFocusedElement(Root.XamlRoot), Idea)) CloseDetail(true); else Idea.Focus(FocusState.Keyboard); e.Handled = true; break;
+            case VirtualKey.F9 when _test: _frames.Clear(); _rebuild.Clear(); _lastFrame = 0; break; // start of a measured segment
+            case VirtualKey.F11 when _test: _ = Fault("exit"); break;
+            case VirtualKey.F12 when _test: _ = Fault("hang"); break;
+        }
+    }
+
+    private async Task Fault(string how) { try { await _source!.BreakAsync(how); } catch (Exception e) when (e is IOException or TimeoutException) { } }
+
+    private void OnIdeaKey(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key != VirtualKey.Enter || string.IsNullOrWhiteSpace(Idea.Text)) return;
+        _session.Ideas.Add(Idea.Text.Trim()); Idea.Text = ""; Save(); Acknowledge("idea"); e.Handled = true;
+    }
+
+    private void Save()
+    {
+        _session.Typed = Idea.Text;
+        try { _session.Save(SessionPath); _saved = true; ShowIdeas(); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { _saved = false; IdeaStatus.Text = "Draft not saved"; _problem = error.Message; }
+    }
+    private void ShowIdeas() => IdeaStatus.Text = $"{_session.Ideas.Count} {(_session.Ideas.Count == 1 ? "idea" : "ideas")}, draft {(_session.SavedAt is { } at ? $"saved {at:HH:mm:ss}" : "not saved yet")}";
+    private void ShowStatus() => Status.Text = (_sessionProblem is null ? "" : _sessionProblem + " ") + $"{(_total > _items.Count ? $"{_items.Count} of {_total}" : _items.Count)} related items. Local copy from {_opened?.AsOf}";
+
+    private void Acknowledge(string name)
+    {
+        var at = _pending.FindIndex(p => p.Name == name);
+        if (!_test || at < 0) return;
+        var start = _pending[at].Start; _pending.RemoveRange(0, at + 1);
+        void Rendered(object? s, RenderedEventArgs e)
+        {
+            CompositionTarget.Rendered -= Rendered;
+            if (!_latency.TryGetValue(name, out var list)) _latency[name] = list = [];
+            list.Add(Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+        }
+        CompositionTarget.Rendered += Rendered;
+    }
+
+    private void StartMeasuring()
+    {
+        CompositionTarget.Rendering += (_, _) => { var now = Stopwatch.GetTimestamp(); if (_lastFrame != 0) _frames.Add(Stopwatch.GetElapsedTime(_lastFrame, now).TotalMilliseconds); _lastFrame = now; };
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        timer.Tick += (_, _) => WriteContext();
+        timer.Start();
+    }
+
+    /// <summary>What an authorized test agent may see. Written only with --test, to the app's private folder.</summary>
+    private void WriteContext()
+    {
+        static double P(List<double> v, double p) => v.Count == 0 ? 0 : Math.Round(v.Order().ElementAt((int)Math.Ceiling(p * v.Count) - 1), 1); // nearest rank
+        var focused = Root.XamlRoot is { } root ? FocusManager.GetFocusedElement(root) as FrameworkElement : null;
+        var context = new
+        {
+            writtenAt = DateTimeOffset.Now, state = _state, problem = _problem, recoveries = Recoveries, readyMs = Math.Round(_readyMs),
+            view = Detail.Visibility == Visibility.Visible ? "detail" : "items", center = _session.Center, focusItem = _session.Focus,
+            focusedControl = focused is ListViewItem ? "Items" : focused?.Name, listItems = _items.Count, totalRelated = _total, marks = _marks.Count, rebuildMs = new { count = _rebuild.Count, p50 = P(_rebuild, .5), max = P(_rebuild, 1) },
+            ideas = _session.Ideas.Count, typed = Idea.Text, status = Status.Text, savedAt = _session.SavedAt, enginePid = _opened?.ProcessId ?? 0,
+            engine = _opened?.Engine, nodes = _opened?.Nodes ?? 0, relationships = _opened?.Relationships ?? 0, engineLoadMs = _opened?.LoadMs ?? 0,
+            width = Root.ActualWidth, height = Root.ActualHeight, scale = Root.XamlRoot?.RasterizationScale,
+            frames = new { count = _frames.Count, p50 = P(_frames, .5), p95 = P(_frames, .95), p99 = P(_frames, .99), max = P(_frames, 1), over100 = _frames.Count(f => f > 100) },
+            latency = _latency.ToDictionary(p => p.Key, p => new { count = p.Value.Count, p50 = P(p.Value, .5), p95 = P(p.Value, .95), max = Math.Round(p.Value.Max(), 1) }),
+        };
+        try { var path = Path.Combine(_data, "context.json"); File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(context)); File.Move(path + ".tmp", path, true); }
+        // Replacing a file that a test has open is "access denied", not an IOException. The next tick writes it again.
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+    }
+}
