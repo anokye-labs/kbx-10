@@ -1,0 +1,48 @@
+<Window x:Class="Kbx10Spike.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:Kbx10Spike" Title="KBX-10 spike">
+  <Grid x:Name="Root" Background="#10141A" Padding="56,32" RowSpacing="18" ColumnSpacing="32">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="9*"/><ColumnDefinition Width="20*"/></Grid.ColumnDefinitions>
+    <Grid Grid.ColumnSpan="2" ColumnSpacing="24">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Path x:Name="HeadingIcon" Width="76" Height="76" Stretch="Uniform" VerticalAlignment="Center"/>
+      <StackPanel Grid.Column="1">
+        <TextBlock x:Name="Heading" AutomationProperties.AutomationId="Heading" AutomationProperties.HeadingLevel="Level1" Text="Starting" FontSize="52" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+        <TextBlock x:Name="Status" AutomationProperties.AutomationId="Status" AutomationProperties.LiveSetting="Polite" Text="Loading the knowledge set" FontSize="32" Foreground="#C3CCD6"/>
+      </StackPanel>
+    </Grid>
+    <ListView x:Name="Items" Grid.Row="1" AutomationProperties.AutomationId="Items" AutomationProperties.Name="Related items" SelectionMode="Single" SingleSelectionFollowsFocus="True" IsItemClickEnabled="True" ItemClick="OnItemClick">
+      <ListView.ItemTemplate><DataTemplate x:DataType="local:Item">
+        <Grid ColumnSpacing="16" Padding="0,8">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+          <Ellipse Width="20" Height="20" Fill="{x:Bind Tint}" VerticalAlignment="Center"/>
+          <StackPanel Grid.Column="1"><TextBlock Text="{x:Bind Title}" FontSize="36" TextTrimming="CharacterEllipsis"/><TextBlock Text="{x:Bind Kind}" FontSize="26" Foreground="#C3CCD6" TextTrimming="CharacterEllipsis"/></StackPanel>
+        </Grid>
+      </DataTemplate></ListView.ItemTemplate>
+      <ListView.ItemContainerStyle><Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+        <Setter Property="MinHeight" Value="80"/><Setter Property="UseSystemFocusVisuals" Value="True"/>
+        <Setter Property="FocusVisualPrimaryThickness" Value="5"/><Setter Property="FocusVisualPrimaryBrush" Value="#FFD84D"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      </Style></ListView.ItemContainerStyle>
+    </ListView>
+    <Border Grid.Row="1" Grid.Column="1" Background="#18202A" CornerRadius="12" Padding="16">
+      <Grid RowSpacing="8">
+        <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <local:GraphMap x:Name="Map" AutomationProperties.AccessibilityView="Raw"/>
+        <TextBlock x:Name="Legend" Grid.Row="1" FontSize="24" TextWrapping="Wrap" AutomationProperties.AccessibilityView="Raw"/>
+      </Grid>
+    </Border>
+    <Grid x:Name="Detail" Grid.Row="1" Grid.ColumnSpan="2" Visibility="Collapsed" Background="#10141A" RowSpacing="16">
+      <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <ScrollViewer x:Name="DetailScroll" AutomationProperties.AutomationId="DetailText" AutomationProperties.Name="Text of this item"><StackPanel x:Name="Page" MaxWidth="1400" HorizontalAlignment="Left" Margin="100,8,40,40" Spacing="20"/></ScrollViewer>
+      <Grid Grid.Row="1" Background="#18202A" CornerRadius="12" Padding="24,16" ColumnSpacing="20">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <Button x:Name="Explore" AutomationProperties.AutomationId="Explore" Content="Show on map" FontSize="32" Padding="24,12" Style="{StaticResource AccentButtonStyle}" Click="OnExplore" FocusVisualPrimaryThickness="5" FocusVisualPrimaryBrush="#FFD84D"/>
+        <ScrollViewer x:Name="RelatedScroll" Grid.Column="1" HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled" IsTabStop="False"><StackPanel x:Name="RelatedBar" AutomationProperties.Name="Related items" Orientation="Horizontal" Spacing="14" Padding="6"/></ScrollViewer>
+      </Grid>
+    </Grid>
+    <Grid Grid.Row="2" Grid.ColumnSpan="2" ColumnSpacing="24">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <TextBox x:Name="Idea" AutomationProperties.AutomationId="Idea" AutomationProperties.Name="New idea" PlaceholderText="Add an idea, then press Enter" FontSize="32" KeyDown="OnIdeaKey"/>
+      <TextBlock x:Name="IdeaStatus" Grid.Column="1" AutomationProperties.AutomationId="IdeaStatus" FontSize="32" VerticalAlignment="Center" Text="0 ideas"/>
+    </Grid>
+  </Grid>
+</Window>

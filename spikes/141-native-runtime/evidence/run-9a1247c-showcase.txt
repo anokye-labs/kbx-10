@@ -1,0 +1,101 @@
+PASS  the machine is offline  [tcp 1.1.1.1:443 reachable=False]
+PASS  the signed package installs  [AnokyeLabs.Kbx10Spike_0.0.1.0_x64__pq41bb5deg8xa signature=Developer]
+PASS  the public content loads through the published Engine  [578 items, 1226 relationships, Engine 0.2.2]
+PASS  the first map has names, icons and typed lines  [17 marks, 15 names, 17 icons, 59 lines in 2 styles]
+PASS  a long page is filled in completely  [114 of 114 parts on the page]
+PASS  an open item counts all its connections  [49 connections, status 'Docs. 12 of 49 related items below. Up and Down scroll, Left and Right choose.']
+PASS  a larger topic draws 40 items in full and the rest as dots  [50 marks, 25 names, 40 icons, 221 lines in 2 styles]
+PASS  formatted reading opens  [13 blocks, 5 links in the text, 12 related items]
+PASS  UI Automation sees headings and links in the text  [heading=True, links: graph engine, node renderer, overview, HUD, type system, HUD]
+PASS  two quick presses of Down scroll two steps  [offset 400 of 1480.6665649414062]
+PASS  an Engine crash does not disturb reading  [detail, graph-network, offset 400, focus Explore, status 'Engine. 12 of 21 related items below. Up and Down scroll, Left and Right choose.']
+PASS  the first related item is the first link in the text, and opens  [graph-network > graph-engine]
+PASS  Escape goes back to the item before, at the same place in its text  [graph-network, offset 400, was 400]
+PASS  a link inside the text opens its item  [graph-network > graph-engine]
+PASS  Escape returns to the map at the same item  [readme / graph-network]
+PASS  Escape right after Enter cancels the open and stays on the topic  [10 of 10, 0 opened anyway, at readme / graph-network, view items]
+PASS  an item that is still opening does not take focus from typing  [10 of 10, 0 opened anyway]
+PASS  going to the idea box and back cancels an item that is still opening  [10 of 10, 0 opened anyway]
+PASS  every item on the topic opens  [49 of 49]
+PASS  no browser component is loaded  [modules: ]
+PASS  the app never crashed  []
+
+Approved gates (this Sandbox is not the reference device, so these are not acceptance results):
+
+{
+  "build": {
+    "commit": "9a1247ca86bf96418b1a1df5f59e9a62746df4b2",
+    "uncommittedChanges": false,
+    "node": "v26.3.0",
+    "showcase": "288e3805a1eafd76acd81359bb255cbf7f8277b5",
+    "msixSha256": "E58C755FF00EF057E1A93D5183FCC2E1A98CD94B6B926C66F37D5D724AD6ACEC",
+    "tests": {
+      "commit": "9a1247ca86bf96418b1a1df5f59e9a62746df4b2",
+      "uncommittedChanges": false,
+      "script": "guest-showcase",
+      "scriptSha256": "C476517A1E4E9FA48A5E636D0846BCDA44BBA816E03BD3556A6732FC8C3ABBDF",
+      "librarySha256": "D1782C77A6E60D58B21A522E1D826B5B709EAF395853F374819EE2D5D4E47137"
+    }
+  },
+  "os": "Microsoft Windows 11 Enterprise Insider Preview 10.0.26100",
+  "cpus": 32,
+  "memoryGB": 4,
+  "gpu": "NVIDIA GeForce RTX 5090, Microsoft Remote Display Adapter",
+  "screen": "{X=0,Y=0,Width=3050,Height=1668}",
+  "systemNode": false,
+  "installSeconds": 6.5,
+  "view": "2033.3333740234375x1112 scale 1.5",
+  "engine": "0.2.2",
+  "engineLoadMs": 414,
+  "readyMs": 2366,
+  "firstLongPageMs": 218.9,
+  "longPageFramesMs": {
+    "count": 15,
+    "p50": 31.5,
+    "p95": 183.3,
+    "p99": 183.3,
+    "max": 183.3,
+    "over100": 3
+  },
+  "latencyMs": {
+    "focus": {
+      "count": 112,
+      "p50": 27.9,
+      "p95": 39,
+      "max": 1041.4
+    },
+    "open": {
+      "count": 51,
+      "p50": 61.3,
+      "p95": 84.8,
+      "max": 218.9
+    },
+    "explore": {
+      "count": 1,
+      "p50": 296,
+      "p95": 296,
+      "max": 296
+    },
+    "close": {
+      "count": 52,
+      "p50": 26.8,
+      "p95": 656.8,
+      "max": 8431
+    }
+  },
+  "framesMs": {
+    "count": 1544,
+    "p50": 31.2,
+    "p95": 34.5,
+    "p99": 44.4,
+    "max": 60.6,
+    "over100": 0
+  },
+  "rebuildMs": {
+    "count": 0,
+    "p50": 0,
+    "max": 0
+  }
+}
+
+at 242 s
