@@ -46,6 +46,7 @@ ignores. Never use it for anything else.
   [engine#70](https://github.com/anokye-labs/kbexplorer-engine/issues/70)). Two host tests are
   marked as expected failures for this.
 
-`evidence/` holds the test output. The two files named after commits `bba5474` and `f8f3c9a`
+`evidence/` holds the test output. `run-4aed7b9.txt` is this code, tested from this repository:
+25 of 25 checks passed. The two files named after commits `bba5474` and `f8f3c9a`
 come from before this code moved here, so those commits are not in this repository. They show
 the longest navigation frame before (514 ms) and after (55 ms) one performance fix.
