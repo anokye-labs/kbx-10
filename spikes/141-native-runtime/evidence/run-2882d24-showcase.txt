@@ -13,8 +13,8 @@ PASS  the first related item is the first link in the text, and opens  [graph-ne
 PASS  Escape goes back to the item before  [graph-network]
 PASS  a link inside the text opens its item  [graph-network > graph-engine]
 PASS  Escape returns to the map at the same item  [readme / graph-network]
-PASS  Escape right after Enter cancels the open and stays on the topic  [10 of 10, at readme / graph-network, view items]
-PASS  an item that is still opening does not take focus from typing  [Idea, view items]
+PASS  Escape right after Enter cancels the open and stays on the topic  [10 of 10, 0 opened anyway, at readme / graph-network, view items]
+PASS  an item that is still opening does not take focus from typing  [10 of 10, 0 opened anyway]
 PASS  every item on the topic opens  [49 of 49]
 PASS  no browser component is loaded  [modules: ]
 PASS  the app never crashed  []
@@ -23,16 +23,16 @@ Approved gates (this Sandbox is not the reference device, so these are not accep
 
 {
   "build": {
-    "commit": "378f1d4fc99cc4f29cfd563c05bd0fe5b5ad344e",
+    "commit": "2882d24c0882f2bdeea239ad51e02fa3bca13e78",
     "uncommittedChanges": false,
     "node": "v26.3.0",
     "showcase": "288e3805a1eafd76acd81359bb255cbf7f8277b5",
-    "msixSha256": "FF9F1E21E7B83DF81C184B73473CF9966CD2CFA2085E63250657151646E98344",
+    "msixSha256": "F05CA98CC9900BA8832B84B093EF0C4B970C75FBA4EC1AFD325764E0B9249331",
     "tests": {
-      "commit": "378f1d4fc99cc4f29cfd563c05bd0fe5b5ad344e",
+      "commit": "2882d24c0882f2bdeea239ad51e02fa3bca13e78",
       "uncommittedChanges": false,
       "script": "guest-showcase",
-      "scriptSha256": "0CF887B6CC6D30482453DC2AF22490D61FB67BB6787C2A98CB71E6CA7E32E7BA",
+      "scriptSha256": "DF9E44AA2B8BD7118A493A109C1F3E70EB79EDBD54BD0676984CA1B2217D0C1F",
       "librarySha256": "D1782C77A6E60D58B21A522E1D826B5B709EAF395853F374819EE2D5D4E47137"
     }
   },
@@ -42,52 +42,52 @@ Approved gates (this Sandbox is not the reference device, so these are not accep
   "gpu": "NVIDIA GeForce RTX 5090, Microsoft Remote Display Adapter",
   "screen": "{X=0,Y=0,Width=3050,Height=1668}",
   "systemNode": false,
-  "installSeconds": 6.1,
+  "installSeconds": 6.3,
   "view": "2033.3333740234375x1112 scale 1.5",
   "engine": "0.2.2",
-  "engineLoadMs": 421,
-  "readyMs": 2467,
-  "firstLongPageMs": 217.1,
+  "engineLoadMs": 374,
+  "readyMs": 2142,
+  "firstLongPageMs": 185.4,
   "longPageFramesMs": {
-    "count": 18,
-    "p50": 31.4,
-    "p95": 166.2,
-    "p99": 166.2,
-    "max": 166.2,
-    "over100": 2
+    "count": 11,
+    "p50": 38.7,
+    "p95": 64.4,
+    "p99": 64.4,
+    "max": 64.4,
+    "over100": 0
   },
   "latencyMs": {
     "focus": {
       "count": 112,
-      "p50": 22.1,
-      "p95": 37.8,
-      "max": 1064.1
+      "p50": 21,
+      "p95": 38.7,
+      "max": 1113.3
     },
     "open": {
       "count": 51,
-      "p50": 56.7,
-      "p95": 87.4,
-      "max": 217.1
+      "p50": 58.6,
+      "p95": 84.6,
+      "max": 185.4
     },
     "explore": {
       "count": 1,
-      "p50": 207.4,
-      "p95": 207.4,
-      "max": 207.4
+      "p50": 180.3,
+      "p95": 180.3,
+      "max": 180.3
     },
     "close": {
-      "count": 51,
-      "p50": 25.4,
-      "p95": 40.3,
-      "max": 7569.7
+      "count": 52,
+      "p50": 22.7,
+      "p95": 575.9,
+      "max": 8412.8
     }
   },
   "framesMs": {
-    "count": 1549,
+    "count": 1546,
     "p50": 31.2,
     "p95": 34.6,
-    "p99": 43.6,
-    "max": 57.9,
+    "p99": 42.2,
+    "max": 69.1,
     "over100": 0
   },
   "rebuildMs": {
@@ -97,4 +97,4 @@ Approved gates (this Sandbox is not the reference device, so these are not accep
   }
 }
 
-at 213 s
+at 214 s

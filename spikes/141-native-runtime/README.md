@@ -21,9 +21,9 @@ flowchart LR
 A native map and a native reading view, on the same content as the
 [web version](https://anokye-labs.github.io/kbexplorer-template/). There is no web view.
 
-![A topic with 49 related items: a list on the left and, on the right, a map with icons, names and lines](evidence/map-378f1d4.png)
+![A topic with 49 related items: a list on the left and, on the right, a map with icons, names and lines](evidence/map-2882d24.png)
 
-![A formatted page with a heading, inline code, a link and a code block, above a row of related items](evidence/reading-378f1d4.png)
+![A formatted page with a heading, inline code, a link and a code block, above a row of related items](evidence/reading-2882d24.png)
 
 The map draws up to 40 items in full, as the web version does, and the rest as dots. Names are
 shown only where they fit. The list names every item, up to the limit of 500 in one view.
@@ -85,14 +85,16 @@ The spike had to fill these gaps itself. A product should not.
 
 `evidence/` holds the test output.
 
-- `run-378f1d4.txt` and `run-378f1d4-showcase.txt` are this code: 25 of 25 main checks and 20 of 20
-  checks on the public content. In the second file, ignore the largest `focus` and `close` times. Keys
-  that scroll or step back start those timers too, and they run until the next real move or close.
+- `run-2882d24.txt` and `run-2882d24-showcase.txt` are this code: 28 of 28 main checks and 20 of 20
+  checks on the public content. In the second file, ignore the `close` times and the largest `focus`
+  time. Keys that scroll or step back start those timers too, and they run until the next real move
+  or close.
 - `run-4aed7b9.txt` is from before the native map and reading view: 25 of 25.
 - The two files named after `bba5474` and `f8f3c9a` come from before this code moved here, so those
   commits are not in this repository. They show the longest navigation frame before (514 ms) and
   after (55 ms) one performance fix.
 
 The richer map costs time. On a 500-item topic the longest navigation frame went from 52 ms to
-109 ms, and following a relationship from 85 to 94 ms at p95, on a very fast workstation. The
-limit is 100 ms, so expect a slower mini-PC to miss it without more work.
+106 ms, on a very fast workstation. Following a relationship took 83 ms at p95 in this run, and
+between 78 and 102 ms in earlier runs of the new map. The limit is 100 ms, so expect a slower mini-PC
+to miss it without more work.
