@@ -161,6 +161,7 @@ describe('protocol', { concurrency: true }, () => {
   it('keeps Engine logging off the protocol stream', async () => {
     const h = start('--faults'); await h.init();
     assert.deepEqual((await h.call('test.engineLog')).result, {});
+    await until(() => h.stderr().includes('must go to stderr'));
     assert.match(h.stderr(), /must go to stderr/);
     h.child.kill();
   });
