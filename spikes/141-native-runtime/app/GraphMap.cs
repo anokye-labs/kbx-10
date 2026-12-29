@@ -26,6 +26,9 @@ public sealed class GraphMap : Canvas
     }
     private readonly List<Spot> _spots = [];
     private readonly List<Ellipse> _dots = [];
+    private readonly List<Point> _dotAt = [];
+    private readonly Canvas _dotLayer = new() { IsHitTestVisible = false };
+    private (int Count, double Width, double Height) _dotRoom; private double _dotBand;
     private readonly Dictionary<string, Point> _places = [];
     private readonly Dictionary<string, Path> _lines = [];
     private readonly Path _chosenLines = new() { Stroke = Look.Brush(Look.Gold), StrokeThickness = 4, IsHitTestVisible = false };
@@ -47,7 +50,7 @@ public sealed class GraphMap : Canvas
     public GraphMap()
     {
         SetZIndex(_chosenLines, 1); SetZIndex(_chosenDot, 4); SetZIndex(_callout, 5);
-        Children.Add(_chosenLines); Children.Add(_chosenDot); Children.Add(_callout);
+        Children.Add(_dotLayer); Children.Add(_chosenLines); Children.Add(_chosenDot); Children.Add(_callout);
         SizeChanged += (_, _) => Draw();
     }
 
@@ -118,23 +121,35 @@ public sealed class GraphMap : Canvas
     /// <summary>Rings of dots just inside the edge. Returns how much room they take.</summary>
     private double PlaceDots(List<Item> rest)
     {
-        while (_dots.Count < rest.Count) { var dot = new Ellipse { Width = 10, Height = 10, IsHitTestVisible = false }; _dots.Add(dot); Children.Add(dot); }
-        for (var i = rest.Count; i < _dots.Count; i++) _dots[i].Opacity = 0;
-        _dotsUsed = rest.Count;
-        var index = 0; var ring = 0;
-        while (index < rest.Count)
+        // Hidden with opacity, and moved only when their number or the space changes: moving 460 shapes on every step cost frames.
+        _dotLayer.Opacity = rest.Count == 0 ? 0 : 0.75; _dotsUsed = rest.Count;
+        if (rest.Count == 0) return 0;
+        if (_dotRoom != (rest.Count, ActualWidth, ActualHeight)) RingDots(rest.Count);
+        for (var i = 0; i < rest.Count; i++)
+        {
+            var tint = Look.Tint(rest[i].Cluster); if (!ReferenceEquals(_dots[i].Fill, tint)) _dots[i].Fill = tint;
+            _places[rest[i].Id] = _dotAt[i];
+        }
+        return _dotBand;
+    }
+
+    private void RingDots(int count)
+    {
+        while (_dots.Count < count) { var dot = new Ellipse { Width = 10, Height = 10, IsHitTestVisible = false }; _dots.Add(dot); _dotLayer.Children.Add(dot); }
+        for (var i = 0; i < _dots.Count; i++) _dots[i].Opacity = i < count ? 1 : 0;
+        _dotAt.Clear(); var ring = 0;
+        while (_dotAt.Count < count)
         {
             double a = ActualWidth / 2 - 10 - ring * 20, b = ActualHeight / 2 - 10 - ring * 20;
-            var room = Math.Max(24, (int)(Math.PI * (a + b) / 20)); var here = Math.Min(room, rest.Count - index);
-            for (var i = 0; i < here; i++, index++)
+            var here = Math.Min(Math.Max(24, (int)(Math.PI * (a + b) / 20)), count - _dotAt.Count);
+            for (var i = 0; i < here; i++)
             {
-                var angle = 2 * Math.PI * (i + ring * 0.5) / here; double x = ActualWidth / 2 + Math.Cos(angle) * a, y = ActualHeight / 2 + Math.Sin(angle) * b;
-                _dots[index].Fill = Look.Tint(rest[index].Cluster); _dots[index].Opacity = 0.75; SetLeft(_dots[index], x - 5); SetTop(_dots[index], y - 5);
-                _places[rest[index].Id] = new(x, y);
+                var angle = 2 * Math.PI * (i + ring * 0.5) / here; var at = new Point(ActualWidth / 2 + Math.Cos(angle) * a, ActualHeight / 2 + Math.Sin(angle) * b);
+                SetLeft(_dots[_dotAt.Count], at.X - 5); SetTop(_dots[_dotAt.Count], at.Y - 5); _dotAt.Add(at);
             }
             ring++;
         }
-        return ring * 20;
+        _dotBand = ring * 20; _dotRoom = (count, ActualWidth, ActualHeight);
     }
 
     /// <summary>A small force layout. No randomness, so a topic looks the same each time someone returns to it.</summary>

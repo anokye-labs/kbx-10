@@ -89,6 +89,12 @@ describe('protocol', { concurrency: true }, () => {
     const { nodes, relationships } = (await h.call('graph.neighborhood', { id: 'a' })).result;
     assert.deepEqual(nodes.map((n) => [n.id, n.icon]).sort(), [['a', 'Home'], ['b', null]]);
     assert.ok(relationships.length > 0 && relationships.every((r) => r.from && r.to && r.kind), JSON.stringify(relationships));
+    // A number as the cluster stops the Engine itself (kbexplorer-engine#74), so it is not covered here.
+    const odd = file('odd.json', { ...small, authoredContent: { 'content/n.md': '---\nid: n\ntitle: 2024\nemoji: 1\n---\n\nText\n' } });
+    await h.call('kb.open', { manifestPath: odd });
+    const { title, icon } = (await h.call('graph.node', { id: 'n' })).result;
+    assert.deepEqual([title, icon], ['2024', '1'], 'text fields are always text');
+    assert.equal((await h.call('graph.find', { text: '202' })).result.total, 1);
     assert.equal((await h.call('kb.open', { manifestPath, configPath: file('broken.json', '{') })).error.code, -32012);
     h.child.kill();
   });

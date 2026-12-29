@@ -55,7 +55,8 @@ let kb = null;
 let revision = 0;
 
 const need = () => { if (!kb) throw new RpcError(ERR.noKnowledgeBase, 'No knowledge set is open'); return kb; };
-const summary = (node) => ({ id: node.id, title: node.title, cluster: node.cluster, icon: node.emoji ?? null, links: kb.degrees.get(node.id) ?? 0 });
+// The Engine passes on raw YAML values, so a title such as 2024 arrives as a number.
+const summary = (node) => ({ id: node.id, title: String(node.title ?? node.id), cluster: String(node.cluster ?? ''), icon: node.emoji == null ? null : String(node.emoji), links: kb.degrees.get(node.id) ?? 0 });
 const mustFind = (id) => {
   const node = engine.getNode(need().graph, id);
   if (!node) throw new RpcError(ERR.nodeNotFound, 'That item is not in this knowledge set', { id });
@@ -130,7 +131,7 @@ const methods = {
   'graph.find'(params) {
     const query = text(params, 'text').toLowerCase();
     const limit = whole(params, 'limit', 20, 200);
-    const found = engine.findNodes(need().graph, (node) => node.title.toLowerCase().includes(query));
+    const found = engine.findNodes(need().graph, (node) => String(node.title).toLowerCase().includes(query));
     return { revision, total: found.length, nodes: found.slice(0, limit).map(summary) };
   },
 

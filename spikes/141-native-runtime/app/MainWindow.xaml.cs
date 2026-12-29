@@ -22,6 +22,7 @@ public sealed partial class MainWindow : Window
     private readonly List<Document> _reading = []; // items opened from one another; Escape goes back through them
     private Reader? _reader;
     private double _scrollTo;
+    private const int Offered = 12;
     private Item? _topic;
     private readonly List<double> _rebuild = [];
     private readonly Session _session;
@@ -128,8 +129,10 @@ public sealed partial class MainWindow : Window
 
     private static List<Item> Describe(string topic, Around around)
     {
-        var kinds = around.Relations.Where(r => r.From == topic || r.To == topic).Select(r => (Id: r.From == topic ? r.To : r.From, Words: Look.For(r.Kind).Label + (r.From == topic ? "" : " this"))).ToLookup(r => r.Id, r => r.Words);
-        return around.Items.Where(n => n.Id != topic).Select(n => n with { Kind = string.Join(", ", kinds[n.Id].Distinct().Take(3)) }).ToList();
+        var kinds = around.Relations.Where(r => r.From == topic || r.To == topic).Select(r => (Id: r.From == topic ? r.To : r.From, r.Kind, Out: r.From == topic)).ToLookup(r => r.Id);
+        return around.Items.Where(n => n.Id != topic).Select(n => n with { Kind = string.Join(", ", kinds[n.Id].GroupBy(k => k.Kind).Take(3).Select(Say)) }).ToList();
+        // The direction is said the same way for every relation, because names such as "Frontmatter" or "Related" do not turn into sentences.
+        static string Say(IGrouping<string, (string Id, string Kind, bool Out)> k) => Look.For(k.Key).Label + (k.All(r => r.Out) ? " (from this topic)" : k.Any(r => r.Out) ? " (both ways)" : " (to this topic)");
     }
 
     private void ShowHeading()
@@ -170,7 +173,7 @@ public sealed partial class MainWindow : Window
         _reader = new Reader(document.Related.Select(r => r.Id).ToHashSet(), id => _ = OpenAsync(id));
         _reader.Fill(Page, document.Markdown, document.Item.Title);
         // Items the text links to come first, so arrow keys reach them without hunting for a link in the text.
-        var order = document.Related.OrderBy(r => _reader.Links.IndexOf(r.Id) is var at and >= 0 ? at : int.MaxValue).Take(12); // otherwise in the Engine's own order
+        var order = document.Related.OrderBy(r => _reader.Links.IndexOf(r.Id) is var at and >= 0 ? at : int.MaxValue).Take(Offered); // otherwise in the Engine's own order
         RelatedBar.Children.Clear();
         foreach (var item in order)
         {
@@ -186,7 +189,8 @@ public sealed partial class MainWindow : Window
         DetailScroll.ViewChanged -= OnScrolled; DetailScroll.ViewChanged += OnScrolled;
         DetailScroll.ChangeView(null, 0, null, true); RelatedScroll.ChangeView(0, null, null, true);
         Explore.Tag = document.Item.Id;
-        ShowHeading(); ShowStatus();
+        ShowHeading(); if (_state == "ready") ShowStatus();
+        Items.IsEnabled = false; // it is behind the text, so Tab must not reach it
         Explore.Focus(FocusState.Keyboard);
     }
 
@@ -219,7 +223,7 @@ public sealed partial class MainWindow : Window
 
     private void CloseDetail(bool refocus)
     {
-        Detail.Visibility = Visibility.Collapsed; _reading.Clear(); if (_reader is not null) _reader.Closed = true; _reader = null; ShowHeading(); if (_state == "ready") ShowStatus();
+        Detail.Visibility = Visibility.Collapsed; _reading.Clear(); if (_reader is not null) _reader.Closed = true; _reader = null; Items.IsEnabled = true; ShowHeading(); if (_state == "ready") ShowStatus();
         if (refocus && Items.SelectedItem is { } item) { (Items.ContainerFromItem(item) as Control)?.Focus(FocusState.Keyboard); Acknowledge("close"); }
     }
 
@@ -229,6 +233,8 @@ public sealed partial class MainWindow : Window
             VirtualKey.Enter when e.OriginalSource is ListViewItem => "open", VirtualKey.Enter when ReferenceEquals(e.OriginalSource, Explore) => "explore",
             VirtualKey.Enter when ReferenceEquals(e.OriginalSource, Idea) => "idea", _ => null };
         if (_test && name is not null && !e.KeyStatus.WasKeyDown) _pending.Add((name, Stopwatch.GetTimestamp()));
+        // Someone who has moved on must not be pulled back by an item that is still opening. During recovery the number belongs to the refresh.
+        if (_state == "ready" && (e.Key == VirtualKey.F6 || e.Key == VirtualKey.Escape && Detail.Visibility == Visibility.Visible)) _request++;
         switch (e.Key)
         {
             case VirtualKey.Escape when _reading.Count > 1: _reading.RemoveAt(_reading.Count - 1); Read(_reading[^1]); e.Handled = true; break;
@@ -265,7 +271,7 @@ public sealed partial class MainWindow : Window
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { _saved = false; IdeaStatus.Text = "Draft not saved"; _problem = error.Message; }
     }
     private void ShowIdeas() => IdeaStatus.Text = $"{_session.Ideas.Count} {(_session.Ideas.Count == 1 ? "idea" : "ideas")}, draft {(_session.SavedAt is { } at ? $"saved {at:HH:mm:ss}" : "not saved yet")}";
-    private void ShowStatus() => Status.Text = _reading.LastOrDefault() is { } open ? $"{Look.ClusterName(open.Item.Cluster)}. {open.Related.Count} related items. Up and Down scroll, Left and Right choose where to go next." : (_sessionProblem is null ? "" : _sessionProblem + " ") + $"{(_total > _items.Count ? $"{_items.Count} of {_total}" : _items.Count)} related items. Local copy from {_opened?.AsOf}";
+    private void ShowStatus() => Status.Text = _reading.LastOrDefault() is { } open ? $"{Look.ClusterName(open.Item.Cluster)}. {(open.Related.Count > Offered ? $"{Offered} of {open.Related.Count} related items below, all of them on the map" : $"{open.Related.Count} related items below")}. Up and Down scroll, Left and Right choose." : (_sessionProblem is null ? "" : _sessionProblem + " ") + $"{(_total > _items.Count ? $"{_items.Count} of {_total}" : _items.Count)} related items. Local copy from {_opened?.AsOf}";
 
     private void Acknowledge(string name)
     {

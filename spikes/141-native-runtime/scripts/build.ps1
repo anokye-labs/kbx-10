@@ -6,14 +6,16 @@ Remove-Item $payload, $out -Recurse -Force -ErrorAction Ignore
 New-Item $payload, $out -ItemType Directory -Force | Out-Null
 Copy-Item "$root\engine-host\host.mjs", "$root\engine-host\package.json", "$root\engine-host\package-lock.json" $payload
 Copy-Item (Get-Command node.exe).Source "$payload\node.exe"
+# Build tools install at the same time as what goes into the package.
+$tools = "$root\engine-host"; $installing = Start-ThreadJob { npm ci --prefix $using:tools --ignore-scripts --no-audit --no-fund --loglevel=error; if ($LASTEXITCODE) { throw 'npm ci for the build tools failed' } }
 npm ci --prefix $payload --omit=dev --ignore-scripts --no-audit --no-fund --loglevel=error; Assert-Exit 'npm ci'
+Receive-Job $installing -Wait -AutoRemoveJob
 node "$root\engine-host\make-fixture.mjs" "$payload\fixture.json"; Assert-Exit 'fixture'
 # The second set is kbexplorer's own public content at a fixed commit, so the native app can be compared with the web version.
-$showcase = '288e3805a1eafd76acd81359bb255cbf7f8277b5'; $src = "$out\showcase-src"; $tools = "$root\engine-host"
-if (-not (Test-Path "$tools\node_modules\@fluentui\svg-icons")) { npm ci --prefix $tools --ignore-scripts --no-audit --no-fund --loglevel=error; Assert-Exit 'npm ci for the build tools' }
+$showcase = '288e3805a1eafd76acd81359bb255cbf7f8277b5'; $src = "$out\showcase-src"
 git init -q $src; Assert-Exit 'git init'
 git -C $src fetch -q --depth 1 https://github.com/anokye-labs/kbexplorer-template.git $showcase; Assert-Exit 'fetch the public content'
-git -C $src checkout -q FETCH_HEAD; Assert-Exit 'check out the public content'
+git -C $src -c core.autocrlf=false checkout -q FETCH_HEAD; Assert-Exit 'check out the public content'
 node "$tools\make-showcase.mjs" $src $payload; Assert-Exit 'showcase'
 node "$tools\make-icons.mjs" "$payload\showcase.json" "$payload\showcase.config.json" "$payload\showcase.icons.json"; Assert-Exit 'icons'
 dotnet publish "$app\Kbx10Spike.csproj" -c Release -o "$out\layout" -v q -nologo; Assert-Exit 'publish'

@@ -1,6 +1,7 @@
 # Checks the native map and reading view on kbexplorer's own public content. Runs inside Windows Sandbox.
 $set = 'showcase'; . "$PSScriptRoot\guest-lib.ps1"
-function Go-To([string]$Id) { for ($i = 0; $i -lt 80; $i++) { $c = Context; if ($c.focusItem -eq $Id) { return $true }; Press Down; Start-Sleep -Milliseconds 70 }; return $false }
+# Reads the state again after every press. Reading an older state once stopped one item too far.
+function Go-To([string]$Id) { for ($i = 0; $i -lt 80; $i++) { $c = Wait-For { param($c) $true } 5; if ($c.focusItem -eq $Id) { return $true }; $was = $c.focusItem; Press Down; if (-not (Wait-For { param($c) $c.focusItem -ne $was } 2)) { return $false } }; return $false }
 
 try {
   Install
@@ -11,8 +12,8 @@ try {
   Check 'the first map has names, icons and typed lines' ($c -and $c.map.names -ge 10 -and $c.map.icons -ge 10 -and $c.map.lineStyles -ge 2) "$($c.marks) marks, $($c.map.names) names, $($c.map.icons) icons, $($c.map.lines) lines in $($c.map.lineStyles) styles"
 
   $found = Go-To 'readme'; Press F9; Press Enter; $c = Wait-For { param($c) $c.focusedControl -eq 'Explore' -and $c.pageComplete } 5; Shot 'reading-readme'
-  Check 'a long page is filled in completely' ($c -and $c.blocks -gt 30 -and $c.blocksShown -ge $c.blocks - 5) "$($c.blocksShown) shown of $($c.blocks) blocks; HTML blocks are dropped"
-  Check 'an open item counts all its connections' ($c -and $c.relatedToOpen -eq 49) "$($c.relatedToOpen) connections, status '$($c.status)'"
+  Check 'a long page is filled in completely' ($c -and $c.blocks -gt 60 -and $c.blocksShown -eq $c.blocks) "$($c.blocksShown) of $($c.blocks) parts on the page"
+  Check 'an open item counts all its connections' ($c -and $c.relatedToOpen -eq 49 -and $c.relatedShown -eq 12 -and $c.status -like '*12 of 49 related items*') "$($c.relatedToOpen) connections, status '$($c.status)'"
   $facts.firstLongPageMs = $c.latency.open.max; $facts.longPageFramesMs = $c.frames
   Press Enter; $c = Wait-For { param($c) $c.center -eq 'readme' -and $c.focusedControl -eq 'Items' } 5; Start-Sleep -Milliseconds 500; Shot 'map-readme'
   Check 'a larger topic draws 40 items in full and the rest as dots' ($found -and $c -and $c.marks -gt 40 -and $c.map.icons -ge 30 -and $c.map.names -ge 15) "$($c.marks) marks, $($c.map.names) names, $($c.map.icons) icons, $($c.map.lines) lines in $($c.map.lineStyles) styles"
@@ -26,6 +27,11 @@ try {
   Check 'UI Automation sees headings and links in the text' ($heading -and $inText.Count -ge 2) "heading=$([bool]$heading), links: $(($inText | ForEach-Object { $_.Current.Name }) -join ', ')"
   Press Down; Press Down; $c = Wait-For { param($c) $c.scrolled -ge 399 } 5; Check 'two quick presses of Down scroll two steps' ([bool]$c) "offset $((Context).scrolled) of $((Context).scrollable)"
 
+  # Lose the Engine while someone is reading. The page, the place on it and the item must stay.
+  $was = Context; $old = $was.enginePid; Press F11
+  $c = Wait-For { param($c) $c.recoveries -eq 1 -and $c.state -eq 'ready' -and $c.enginePid -ne $old } 30
+  Check 'an Engine crash does not disturb reading' ($c -and $c.view -eq 'detail' -and $c.reading[-1] -eq 'graph-network' -and $c.scrolled -eq $was.scrolled -and $c.focusedControl -eq 'Explore' -and $c.status -like '*related items below*') "$($c.view), $($c.reading -join ' > '), offset $($c.scrolled), focus $($c.focusedControl), status '$($c.status)'"
+
   Press Right; Start-Sleep -Milliseconds 300; Shot 'reading-related'; Press Enter; $c = Wait-For { param($c) @($c.reading).Count -eq 2 } 5; $next = $c.reading[-1]
   Check 'the first related item is the first link in the text, and opens' ($next -eq 'graph-engine') "$($c.reading -join ' > ')"
   Press Esc; $c = Wait-For { param($c) @($c.reading).Count -eq 1 } 5; Check 'Escape goes back to the item before' ($c -and $c.reading[-1] -eq 'graph-network') "$($c.reading -join ' > ')"
@@ -33,6 +39,12 @@ try {
   $c = Wait-For { param($c) @($c.reading).Count -eq 2 } 5; Check 'a link inside the text opens its item' ($c -and $c.reading[-1] -eq 'graph-engine') "$($c.reading -join ' > ')"
   Press Esc; Press Esc; $c = Wait-For { param($c) $c.view -eq 'items' -and $c.focusedControl -eq 'Items' } 5
   Check 'Escape returns to the map at the same item' ($c -and $c.center -eq 'readme' -and $c.focusItem -eq 'graph-network') "$($c.center) / $($c.focusItem)"
+
+  Press Enter; Press Esc; Start-Sleep -Milliseconds 800; $c = Wait-For { param($c) $true } 5 # Escape before or just after the item arrives
+  if ($c.view -eq 'detail') { Press Esc; $c = Wait-For { param($c) $c.view -eq 'items' } 5 }
+  Press Enter; Press F6; Start-Sleep -Milliseconds 800; $c = Wait-For { param($c) $true } 5
+  Check 'an item that is still opening does not take focus from typing' ($c.focusedControl -eq 'Idea') "$($c.focusedControl), view $($c.view)"
+  Press F6; $c = Wait-For { param($c) $c.view -eq 'items' -and $c.focusedControl -eq 'Items' } 5
 
   # Real text is far more varied than the fixture, so open everything this topic reaches.
   Press F9; $opened = 0; $empty = 0; for ($i = 0; $i -lt 60; $i++) { Press Up; Start-Sleep -Milliseconds 30 }
