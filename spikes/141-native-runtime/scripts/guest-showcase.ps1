@@ -40,8 +40,8 @@ try {
   Press Esc; Press Esc; $c = Wait-For { param($c) $c.view -eq 'items' -and $c.focusedControl -eq 'Items' } 5
   Check 'Escape returns to the map at the same item' ($c -and $c.center -eq 'readme' -and $c.focusItem -eq 'graph-network') "$($c.center) / $($c.focusItem)"
 
-  Press Enter; Press Esc; Start-Sleep -Milliseconds 800; $c = Wait-For { param($c) $true } 5 # Escape before or just after the item arrives
-  if ($c.view -eq 'detail') { Press Esc; $c = Wait-For { param($c) $c.view -eq 'items' } 5 }
+  $stayed = 0; foreach ($n in 1..10) { Press Enter; Press Esc; Start-Sleep -Milliseconds 400; $c = Wait-For { param($c) $true } 5; if ($c.view -eq 'items' -and $c.center -eq 'readme' -and $c.focusItem -eq 'graph-network') { $stayed++ } }
+  Check 'Escape right after Enter cancels the open and stays on the topic' ($stayed -eq 10) "$stayed of 10, at $($c.center) / $($c.focusItem), view $($c.view)"
   Press Enter; Press F6; Start-Sleep -Milliseconds 800; $c = Wait-For { param($c) $true } 5
   Check 'an item that is still opening does not take focus from typing' ($c.focusedControl -eq 'Idea') "$($c.focusedControl), view $($c.view)"
   Press F6; $c = Wait-For { param($c) $c.view -eq 'items' -and $c.focusedControl -eq 'Items' } 5
@@ -52,7 +52,7 @@ try {
     $c = Wait-For { param($c) $c.view -eq 'items' -and $c.focusedControl -eq 'Items' } 5; if (-not $c -or $seen[$c.focusItem]) { break }; $at = $c.focusItem; $seen[$at] = $true
     Press Enter; $r = Wait-For { param($c) $c.view -eq 'detail' -and $c.reading[-1] -eq $at -and $c.focusedControl -eq 'Explore' } 5; if ($r) { $opened++ }; Press Esc; [void](Wait-For { param($c) $c.view -eq 'items' } 5); Press Down; Start-Sleep -Milliseconds 60 }
   $c = Wait-For { param($c) $true } 5; $facts.latencyMs = $c.latency; $facts.framesMs = $c.frames; $facts.rebuildMs = $c.rebuildMs
-  Check 'every item on the topic opens' ($seen.Count -eq $c.listItems -and $opened -eq $seen.Count) "$opened of $($c.listItems)"
+  Check 'every item on the topic opens' ($c.center -eq 'readme' -and $seen.Count -eq 49 -and $opened -eq 49) "$opened of $($c.listItems)"
   $web = @(Get-Process -Id $app.Id -Module | Where-Object ModuleName -match 'webview|msedge|chrome|electron' | ForEach-Object ModuleName)
   Check 'no browser component is loaded' (-not $web -and -not (Get-Process msedgewebview2 -ErrorAction SilentlyContinue)) "modules: $($web -join ', ')"
   Check 'the app never crashed' (-not (Test-Path "$state\crash.txt") -and -not $app.HasExited) ''

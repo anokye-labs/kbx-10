@@ -23,6 +23,7 @@ public sealed partial class MainWindow : Window
     private Reader? _reader;
     private double _scrollTo;
     private const int Offered = 12;
+    private int _opening; // the request that is opening an item, or 0
     private Item? _topic;
     private readonly List<double> _rebuild = [];
     private readonly Session _session;
@@ -155,7 +156,7 @@ public sealed partial class MainWindow : Window
     private async Task OpenAsync(string id)
     {
         if (_state != "ready") return; // a read queued behind a slow reopen would time out and kill it
-        var request = ++_request;
+        var request = _opening = ++_request;
         try
         {
             var document = await _source!.ReadAsync(id);
@@ -164,6 +165,7 @@ public sealed partial class MainWindow : Window
             Acknowledge("open");
         }
         catch (Exception error) when (error is IOException or TimeoutException or ItemMissingException) { Report(error); }
+        finally { if (_opening == request) _opening = 0; }
     }
 
     private void Read(Document document)
@@ -237,6 +239,8 @@ public sealed partial class MainWindow : Window
         if (_state == "ready" && (e.Key == VirtualKey.F6 || e.Key == VirtualKey.Escape && Detail.Visibility == Visibility.Visible)) _request++;
         switch (e.Key)
         {
+            // Escape right after Enter means "not that one". It used to go back a whole topic.
+            case VirtualKey.Escape when _opening != 0 && _state == "ready": _request++; _opening = 0; e.Handled = true; break;
             case VirtualKey.Escape when _reading.Count > 1: _reading.RemoveAt(_reading.Count - 1); Read(_reading[^1]); e.Handled = true; break;
             case VirtualKey.Escape when Detail.Visibility == Visibility.Visible: CloseDetail(true); e.Handled = true; break;
             case VirtualKey.Escape when _session.Trail.Count > 0 && _state == "ready":
