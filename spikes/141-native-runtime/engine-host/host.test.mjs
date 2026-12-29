@@ -101,6 +101,27 @@ describe('protocol', { concurrency: true }, () => {
     h.child.kill();
   });
 
+  it('returns cluster names and colors as text even when configuration fields are missing or numeric', async () => {
+    const h = start(); await h.init();
+    const configPath = file('cluster-shapes.config.json', {
+      ...engine.DEFAULT_CONFIG,
+      clusters: {
+        missing: {},
+        numeric: { name: 42, color: 123 },
+        empty: { name: null, color: null },
+        named: { name: 'Named', color: '#123456' },
+      },
+    });
+    const opened = await h.call('kb.open', { manifestPath: file('cluster-shapes.json', small), configPath });
+    assert.deepEqual(opened.result.clusters.filter((c) => ['missing', 'numeric', 'empty', 'named'].includes(c.id)), [
+      { id: 'missing', name: 'missing', color: '' },
+      { id: 'numeric', name: '42', color: '123' },
+      { id: 'empty', name: 'empty', color: '' },
+      { id: 'named', name: 'Named', color: '#123456' },
+    ]);
+    h.child.kill();
+  });
+
   it('returns Engine results, and a cleanly labelled restricted item stays out', async () => {
     const h = start(); await h.init();
     const { result } = await h.call('kb.open', { manifestPath: file('small2.json', small) });
