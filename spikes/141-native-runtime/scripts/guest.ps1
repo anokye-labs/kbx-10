@@ -95,6 +95,8 @@ try {
   $hold = [IO.File]::Open("$state\session.json", 'Open', 'ReadWrite', 'None'); try { $c = Launch } finally { $hold.Close() }
   Start-Sleep -Seconds 5; $said = (Element 'IdeaStatus').Current.Name
   Check 'a draft that cannot be read or copied is never saved over' ($c -and $c.status -like '*It is untouched*' -and $said -eq 'Draft not saved' -and (Get-Content "$state\session.json" -Raw) -eq '{"Ideas":["precious"],"Trail":[]}') "status '$($c.status)', ideas '$said'"
+  Press F6; Start-Sleep -Milliseconds 300; [Windows.Forms.SendKeys]::SendWait('keep me'); Press Enter; $c = Wait-For { param($c) $c.typed -eq 'keep me' } 5
+  Check 'an idea that cannot be saved stays in the box' ($c -and $c.ideas -eq 0) "typed '$((Context).typed)', $((Context).ideas) ideas"
   $crash = Test-Path "$state\crash.txt"; if ($crash) { Copy-Item "$state\crash.txt" $out }
   Check 'the app never crashed' (-not $crash) '' # before uninstall deletes the evidence
 

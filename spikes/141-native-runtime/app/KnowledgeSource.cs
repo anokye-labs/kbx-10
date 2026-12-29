@@ -51,7 +51,7 @@ public sealed class LocalEngineSource(string folder, string set, bool faults) : 
     public async Task<Around> AroundAsync(string id, int limit)
     {
         var view = await Ask("graph.neighborhood", new { id, maxNodes = limit });
-        return new(view.GetProperty("nodes").EnumerateArray().Select(ToItem).ToList(),
+        return new(view.GetProperty("nodes").EnumerateArray().Select(ToItem).DistinctBy(n => n.Id).ToList(), // two items can share an id, and only the first can be opened
             view.GetProperty("relationships").EnumerateArray().Select(r => new Relation(r.GetProperty("from").GetString()!, r.GetProperty("to").GetString()!, r.GetProperty("kind").GetString()!)).ToList(), view.GetProperty("totalNodes").GetInt32());
     }
 

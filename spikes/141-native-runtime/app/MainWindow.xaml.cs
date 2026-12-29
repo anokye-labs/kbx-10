@@ -175,7 +175,7 @@ public sealed partial class MainWindow : Window
             var document = await _source!.ReadAsync(id);
             // Someone who started typing meanwhile stays there. The focus event comes too late to rely on, so ask where the focus is.
             if (request != _request || Typing && !typing) return;
-            if (_reading.Count > 0) _left.Add(_scrollTo);
+            if (_reading.Count > 0) _left.Add(_returnTo > 0 ? _returnTo : _scrollTo);
             _reading.Add(document); Read(document);
             Acknowledge("open");
         }
@@ -291,6 +291,7 @@ public sealed partial class MainWindow : Window
     private void OnIdeaKey(object sender, KeyRoutedEventArgs e)
     {
         if (e.Key != VirtualKey.Enter || string.IsNullOrWhiteSpace(Idea.Text)) return;
+        if (!_session.CanSave) { IdeaStatus.Text = "Not added, because it cannot be saved"; e.Handled = true; return; } // leave the words in the box
         _session.Ideas.Add(Idea.Text.Trim()); Idea.Text = ""; Save(); Acknowledge("idea"); e.Handled = true;
     }
 

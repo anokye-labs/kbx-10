@@ -13,6 +13,7 @@ public sealed class Session
     public DateTimeOffset? SavedAt { get; set; }
     /// <summary>The draft on disk could be neither read nor copied, so nothing may be saved over it.</summary>
     private bool _keepOld;
+    [System.Text.Json.Serialization.JsonIgnore] public bool CanSave => !_keepOld;
 
     public static (Session Session, string? Problem) Load(string path)
     {
