@@ -26,7 +26,7 @@ A native map and a native reading view, on the same content as the
 ![A formatted page with a heading, inline code, a link and a code block, above a row of related items](evidence/reading-378f1d4.png)
 
 The map draws up to 40 items in full, as the web version does, and the rest as dots. Names are
-shown only where they fit. The list always has every name.
+shown only where they fit. The list names every item, up to the limit of 500 in one view.
 
 **What the web version has and this does not:** a search screen, cards, filters, zoom, themes,
 pictures and diagrams. GitHub issues, pull requests, people and Wikipedia pages are not loaded.
@@ -79,7 +79,7 @@ The spike had to fill these gaps itself. A product should not.
 | Relation names are published, but not their labels, colors or line styles | `Look.cs` copies the web version's table |
 | Safe text is published as HTML, which native controls cannot show | `Reader.cs` parses the raw Markdown |
 | `related()` returns the top 12 only, and its result does not say so | The host adds the rest from `neighbors()` |
-| A number as a topic name stops the whole load ([engine#74](https://github.com/anokye-labs/kbexplorer-engine/issues/74)) | Nothing. It is not handled |
+| A number as a topic name stops the whole load, and an item with a number as its `id` cannot be opened ([engine#74](https://github.com/anokye-labs/kbexplorer-engine/issues/74)) | Nothing. Neither is handled |
 
 ## Evidence
 

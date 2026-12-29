@@ -19,7 +19,8 @@ public sealed class Session
         {
             var read = JsonSerializer.Deserialize<Session>(File.ReadAllText(path));
             // JSON can be valid and still not be a draft, for example with no list of ideas.
-            if (read is not { Ideas: not null, Trail: not null, Typed: not null } || read.Ideas.Contains(null!) || read.Trail.Any(t => t?.Split('\n').Length != 2)) throw new JsonException("Not a draft");
+            if (read is not { Ideas: not null, Trail: not null, Typed: not null } || read.Ideas.Contains(null!) || read.Trail.Any(t => t?.Split('\n') is not [{ Length: > 0 }, _])) throw new JsonException("Not a draft");
+            if (read.Center == "") read.Center = null; // start at the beginning, not at an item without a name
             return (read, null);
         }
         catch (Exception error) when (error is JsonException or IOException)

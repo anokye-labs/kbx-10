@@ -40,10 +40,10 @@ try {
   Press Esc; Press Esc; $c = Wait-For { param($c) $c.view -eq 'items' -and $c.focusedControl -eq 'Items' } 5
   Check 'Escape returns to the map at the same item' ($c -and $c.center -eq 'readme' -and $c.focusItem -eq 'graph-network') "$($c.center) / $($c.focusItem)"
 
-  $stayed = 0; foreach ($n in 1..10) { Press Enter; Press Esc; Start-Sleep -Milliseconds 400; $c = Wait-For { param($c) $true } 5; if ($c.view -eq 'items' -and $c.center -eq 'readme' -and $c.focusItem -eq 'graph-network') { $stayed++ } }
-  Check 'Escape right after Enter cancels the open and stays on the topic' ($stayed -eq 10) "$stayed of 10, at $($c.center) / $($c.focusItem), view $($c.view)"
+  $opens = (Wait-For { param($c) $true } 5).latency.open.count; $stayed = 0; foreach ($n in 1..10) { Press Enter; Press Esc; Start-Sleep -Milliseconds 400; $c = Wait-For { param($c) $true } 5; if ($c.view -eq 'items' -and $c.center -eq 'readme' -and $c.focusItem -eq 'graph-network') { $stayed++ } }
+  Check 'Escape right after Enter cancels the open and stays on the topic' ($stayed -eq 10 -and $c.latency.open.count -eq $opens) "$stayed of 10, $($c.latency.open.count - $opens) opened anyway, at $($c.center) / $($c.focusItem), view $($c.view)"
   Press Enter; Press F6; Start-Sleep -Milliseconds 800; $c = Wait-For { param($c) $true } 5
-  Check 'an item that is still opening does not take focus from typing' ($c.focusedControl -eq 'Idea') "$($c.focusedControl), view $($c.view)"
+  Check 'an item that is still opening does not take focus from typing' ($c.focusedControl -eq 'Idea' -and $c.view -eq 'items' -and $c.latency.open.count -eq $opens) "$($c.focusedControl), view $($c.view)"
   Press F6; $c = Wait-For { param($c) $c.view -eq 'items' -and $c.focusedControl -eq 'Items' } 5
 
   # Real text is far more varied than the fixture, so open everything this topic reaches.

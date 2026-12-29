@@ -48,7 +48,7 @@ public sealed partial class MainWindow : Window
         AppWindow.SetPresenter(AppWindowPresenterKind.FullScreen);
         Items.SelectionChanged += OnFocusChanged;
         // Someone who starts typing, by key or by pointer, must not be pulled back by an item that is still opening.
-        Idea.GotFocus += (_, _) => { if (_state == "ready") { _request++; _opening = 0; } };
+        Idea.GotFocus += (_, _) => { if (_state == "ready" && _opening != 0) { _request++; _opening = 0; } };
         Map.Legend = Legend;
         Map.Picked += id => { if (_items.FirstOrDefault(i => i.Id == id) is { } item) { Items.SelectedItem = item; Items.ScrollIntoView(item); _ = OpenAsync(id); } };
         Root.AddHandler(UIElement.PreviewKeyDownEvent, new KeyEventHandler(OnKey), true);
@@ -110,6 +110,7 @@ public sealed partial class MainWindow : Window
         var around = await _source!.AroundAsync(id, 500); var nodes = around.Items;
         if (request != _request) return false; // a newer navigation won
         var inList = FocusManager.GetFocusedElement(Root.XamlRoot) is ListViewItem;
+        var typing = _readyMs != 0 && ReferenceEquals(FocusManager.GetFocusedElement(Root.XamlRoot), Idea); // the map may change, but the focus stays
         var keepPlace = recovering && (Detail.Visibility == Visibility.Visible || ReferenceEquals(FocusManager.GetFocusedElement(Root.XamlRoot), Idea));
         _total = around.Total - 1;
         var began = Stopwatch.GetTimestamp();
@@ -125,7 +126,7 @@ public sealed partial class MainWindow : Window
         Items.ScrollIntoView(target);
         Items.UpdateLayout();
         if (_test) _rebuild.Add(Stopwatch.GetElapsedTime(began).TotalMilliseconds);
-        if (!keepPlace || inList) (Items.ContainerFromItem(target) as Control)?.Focus(FocusState.Keyboard);
+        if ((!keepPlace && !typing) || inList) (Items.ContainerFromItem(target) as Control)?.Focus(FocusState.Keyboard);
         ShowStatus();
         return true;
     }
@@ -277,7 +278,7 @@ public sealed partial class MainWindow : Window
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { _saved = false; IdeaStatus.Text = "Draft not saved"; _problem = error.Message; }
     }
     private void ShowIdeas() => IdeaStatus.Text = $"{_session.Ideas.Count} {(_session.Ideas.Count == 1 ? "idea" : "ideas")}, draft {(_session.SavedAt is { } at ? $"saved {at:HH:mm:ss}" : "not saved yet")}";
-    private void ShowStatus() => Status.Text = _reading.LastOrDefault() is { } open ? $"{Look.ClusterName(open.Item.Cluster)}. {(open.Related.Count > Offered ? $"{Offered} of {open.Related.Count} related items below, all of them on the map" : $"{open.Related.Count} related items below")}. Up and Down scroll, Left and Right choose." : (_sessionProblem is null ? "" : _sessionProblem + " ") + $"{(_total > _items.Count ? $"{_items.Count} of {_total}" : _items.Count)} related items. Local copy from {_opened?.AsOf}";
+    private void ShowStatus() => Status.Text = _reading.LastOrDefault() is { } open ? $"{Look.ClusterName(open.Item.Cluster)}. {(open.Related.Count > Offered ? $"{Offered} of {open.Related.Count} related items below{(open.Related.Count < 500 ? ", all of them on the map" : "")}" : $"{open.Related.Count} related items below")}. Up and Down scroll, Left and Right choose." : (_sessionProblem is null ? "" : _sessionProblem + " ") + $"{(_total > _items.Count ? $"{_items.Count} of {_total}" : _items.Count)} related items. Local copy from {_opened?.AsOf}";
 
     private void Acknowledge(string name)
     {
