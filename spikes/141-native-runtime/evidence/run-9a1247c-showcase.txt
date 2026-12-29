@@ -3,14 +3,14 @@ PASS  the signed package installs  [AnokyeLabs.Kbx10Spike_0.0.1.0_x64__pq41bb5de
 PASS  the public content loads through the published Engine  [578 items, 1226 relationships, Engine 0.2.2]
 PASS  the first map has names, icons and typed lines  [17 marks, 15 names, 17 icons, 59 lines in 2 styles]
 PASS  a long page is filled in completely  [114 of 114 parts on the page]
-PASS  an open item counts all its connections  [49 connections, status 'Docs. 12 of 49 related items below, all of them on the map. Up and Down scroll, Left and Right choose.']
+PASS  an open item counts all its connections  [49 connections, status 'Docs. 12 of 49 related items below. Up and Down scroll, Left and Right choose.']
 PASS  a larger topic draws 40 items in full and the rest as dots  [50 marks, 25 names, 40 icons, 221 lines in 2 styles]
 PASS  formatted reading opens  [13 blocks, 5 links in the text, 12 related items]
 PASS  UI Automation sees headings and links in the text  [heading=True, links: graph engine, node renderer, overview, HUD, type system, HUD]
 PASS  two quick presses of Down scroll two steps  [offset 400 of 1480.6665649414062]
-PASS  an Engine crash does not disturb reading  [detail, graph-network, offset 400, focus Explore, status 'Engine. 12 of 21 related items below, all of them on the map. Up and Down scroll, Left and Right choose.']
+PASS  an Engine crash does not disturb reading  [detail, graph-network, offset 400, focus Explore, status 'Engine. 12 of 21 related items below. Up and Down scroll, Left and Right choose.']
 PASS  the first related item is the first link in the text, and opens  [graph-network > graph-engine]
-PASS  Escape goes back to the item before  [graph-network]
+PASS  Escape goes back to the item before, at the same place in its text  [graph-network, offset 400, was 400]
 PASS  a link inside the text opens its item  [graph-network > graph-engine]
 PASS  Escape returns to the map at the same item  [readme / graph-network]
 PASS  Escape right after Enter cancels the open and stays on the topic  [10 of 10, 0 opened anyway, at readme / graph-network, view items]
@@ -24,16 +24,16 @@ Approved gates (this Sandbox is not the reference device, so these are not accep
 
 {
   "build": {
-    "commit": "96369432366d6e88cfc124bda190772563f1db24",
+    "commit": "9a1247ca86bf96418b1a1df5f59e9a62746df4b2",
     "uncommittedChanges": false,
     "node": "v26.3.0",
     "showcase": "288e3805a1eafd76acd81359bb255cbf7f8277b5",
-    "msixSha256": "D55FEB0F8162E208EA2EF2BE47CB11CF54CB52C01B749500D53221CAE2619F4F",
+    "msixSha256": "E58C755FF00EF057E1A93D5183FCC2E1A98CD94B6B926C66F37D5D724AD6ACEC",
     "tests": {
-      "commit": "96369432366d6e88cfc124bda190772563f1db24",
+      "commit": "9a1247ca86bf96418b1a1df5f59e9a62746df4b2",
       "uncommittedChanges": false,
       "script": "guest-showcase",
-      "scriptSha256": "B509D6A353561710D78C93D6907CD359E908E56E908847EB82DB096DC9579427",
+      "scriptSha256": "C476517A1E4E9FA48A5E636D0846BCDA44BBA816E03BD3556A6732FC8C3ABBDF",
       "librarySha256": "D1782C77A6E60D58B21A522E1D826B5B709EAF395853F374819EE2D5D4E47137"
     }
   },
@@ -43,52 +43,52 @@ Approved gates (this Sandbox is not the reference device, so these are not accep
   "gpu": "NVIDIA GeForce RTX 5090, Microsoft Remote Display Adapter",
   "screen": "{X=0,Y=0,Width=3050,Height=1668}",
   "systemNode": false,
-  "installSeconds": 5.9,
+  "installSeconds": 6.5,
   "view": "2033.3333740234375x1112 scale 1.5",
   "engine": "0.2.2",
-  "engineLoadMs": 367,
-  "readyMs": 2212,
-  "firstLongPageMs": 194.4,
+  "engineLoadMs": 414,
+  "readyMs": 2366,
+  "firstLongPageMs": 218.9,
   "longPageFramesMs": {
-    "count": 10,
-    "p50": 32.3,
-    "p95": 104.5,
-    "p99": 104.5,
-    "max": 104.5,
-    "over100": 1
+    "count": 15,
+    "p50": 31.5,
+    "p95": 183.3,
+    "p99": 183.3,
+    "max": 183.3,
+    "over100": 3
   },
   "latencyMs": {
     "focus": {
       "count": 112,
-      "p50": 19.9,
-      "p95": 37.4,
-      "max": 1069.3
+      "p50": 27.9,
+      "p95": 39,
+      "max": 1041.4
     },
     "open": {
       "count": 51,
-      "p50": 60.1,
-      "p95": 87.6,
-      "max": 194.4
+      "p50": 61.3,
+      "p95": 84.8,
+      "max": 218.9
     },
     "explore": {
       "count": 1,
-      "p50": 193.7,
-      "p95": 193.7,
-      "max": 193.7
+      "p50": 296,
+      "p95": 296,
+      "max": 296
     },
     "close": {
       "count": 52,
-      "p50": 24.7,
-      "p95": 584.6,
-      "max": 8363.9
+      "p50": 26.8,
+      "p95": 656.8,
+      "max": 8431
     }
   },
   "framesMs": {
-    "count": 1537,
+    "count": 1544,
     "p50": 31.2,
-    "p95": 34.2,
-    "p99": 43.5,
-    "max": 62.5,
+    "p95": 34.5,
+    "p99": 44.4,
+    "max": 60.6,
     "over100": 0
   },
   "rebuildMs": {
@@ -98,4 +98,4 @@ Approved gates (this Sandbox is not the reference device, so these are not accep
   }
 }
 
-at 219 s
+at 242 s

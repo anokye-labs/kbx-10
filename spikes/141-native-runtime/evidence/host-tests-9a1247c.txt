@@ -1,0 +1,80 @@
+npm test in engine-host at 9a1247c, on Windows 11 (10.0.26340), AMD Ryzen 9 5950X. TODO marks an expected failure, and its reason is at the end.
+npm notice run kbx10-spike-engine-host@0.0.0-spike test
+npm notice run node --test --test-timeout=20000 --test-force-exit
+▶ protocol
+  ✔ negotiates a version and reports the exact Engine (399.8431ms)
+  ✔ answers malformed input and keeps going (394.3071ms)
+  ✔ maps Engine and input failures to stable errors (500.0471ms)
+  ✔ passes on what a map needs: icon, topic colors and the kind of each relationship (502.7502ms)
+  ✔ returns cluster names and colors as text even when configuration fields are missing or numeric (486.4324ms)
+  ✔ returns Engine results, and a cleanly labelled restricted item stays out (483.6475ms)
+  ✔ cancels a queued request, in order (473.3143ms)
+  ✔ reads a cancel that arrives while the Engine is busy (2768.4705ms)
+  ✔ frames on LF only and bounds a message (517.2036ms)
+  ⚠ withholds restricted text: private shorthand (kbexplorer-engine#66) (494.4817ms) # TODO
+  ⚠ withholds restricted text: byte order mark (kbexplorer-engine#70) (499.9686ms) # TODO
+  ✔ keeps Engine logging off the protocol stream (437.0589ms)
+  ✔ exits when the app goes away (450.3102ms)
+✔ protocol (2817.0391ms)
+▶ approved fixture
+  ✔ is deterministic (110.8904ms)
+  ✔ has exactly 10,000 nodes and 50,000 relationships (0.1639ms)
+  ✔ fills a 500-item view from a large topic (18.3305ms)
+✔ approved fixture (2742.2167ms)
+▶ one-step index
+  ✔ gives the same answer as asking the Engine about the whole graph (77.1331ms)
+✔ one-step index (77.2774ms)
+▶ icon outlines
+  ✔ separates arc flags and makes commands absolute (0.6571ms)
+  ✔ refuses what it does not understand (0.2282ms)
+✔ icon outlines (0.9884ms)
+ℹ tests 19
+ℹ suites 4
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 2
+ℹ duration_ms 5912.5173
+
+✖ failing tests:
+
+test at host.test.mjs:176:5
+⚠ withholds restricted text: private shorthand (kbexplorer-engine#66) (494.4817ms) # TODO
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(!JSON.stringify(replies).includes('secret'))
+  
+      at TestContext.<anonymous> (file:///<spike>/engine-host/host.test.mjs:180:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Promise.all (index 9)
+      at async Suite.run (node:internal/test_runner/test:1869:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at host.test.mjs:176:5
+⚠ withholds restricted text: byte order mark (kbexplorer-engine#70) (499.9686ms) # TODO
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(!JSON.stringify(replies).includes('secret'))
+  
+      at TestContext.<anonymous> (file:///<spike>/engine-host/host.test.mjs:180:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Promise.all (index 10)
+      at async Suite.run (node:internal/test_runner/test:1869:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

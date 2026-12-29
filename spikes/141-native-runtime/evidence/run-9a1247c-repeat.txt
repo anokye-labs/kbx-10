@@ -1,12 +1,12 @@
 PASS  the machine is offline  [tcp 1.1.1.1:443 reachable=False]
 PASS  the signed package installs  [AnokyeLabs.Kbx10Spike_0.0.1.0_x64__pq41bb5deg8xa signature=Developer]
-PASS  first launch becomes usable  [4931 ms from process start]
+PASS  first launch becomes usable  [5014 ms from process start]
 PASS  the published Engine loaded the approved fixture  [10000 nodes, 50000 relationships, Engine 0.2.2]
 PASS  the largest topic creates 500 map marks and says what was left out  [500 marks, 16 named, 69 lines, 499 list items (scrolled), status '499 of 510 related items. Local copy from 2026-12-29']
 PASS  keyboard focus starts on an item  [Items]
 PASS  UI Automation reads the heading and the focused item  [heading='Onboarding in strategy 1' focus='Partners in delivery 8' ControlType.ListItem]
 PASS  main controls have automation ids  [missing: ]
-PASS  the app survives its context file being read  [held open 135 times]
+PASS  the app survives its context file being read  [held open 138 times]
 PASS  Down moves focus through the list  [110 moves measured]
 PASS  Enter opens and Escape closes detail  [open=105 close=105]
 PASS  detail moves focus to its action  [Explore]
@@ -15,15 +15,18 @@ PASS  Escape returns to the same place  [topic-000 / item-00100, expected item-0
 PASS  following and going back 100 times ends in the same place  [100 of 100 round trips completed, at topic-000 / item-00100]
 PASS  ideas can be added by keyboard  [105 of 105]
 PASS  no browser component is loaded  [modules: ]
-PASS  an Engine crash recovers in place while Enter is pressed  [3341 ms; topic-000 / item-00100]
-PASS  a stuck Engine is replaced  [8321 ms including the 5 s limit]
+PASS  an Engine crash recovers in place while Enter is pressed  [3392 ms; topic-000 / item-00100]
+PASS  a stuck Engine is replaced  [8610 ms including the 5 s limit]
 PASS  recovery does not interrupt typing  [typed 'half an idea', focus Idea]
-PASS  a killed app leaves no Engine process  [pid 4992]
-PASS  relaunch restores every idea, the unfinished one and the place  [105 ideas, text identical=True, typed 'half an idea', topic-000 / item-00100, 4645 ms]
+PASS  a killed app leaves no Engine process  [pid 4564]
+PASS  relaunch restores every idea, the unfinished one and the place  [105 ideas, text identical=True, typed 'half an idea', topic-000 / item-00100, 4649 ms]
 PASS  an unreadable draft is kept and reported on screen  [status 'The last draft could not be read. A copy was kept. 499 of 510 related items. Local copy from 2026-12-29']
 PASS  valid JSON that is not a draft is kept too: {"Ideas":null}  [status 'The last draft could not be read. A copy was kept. 499 of 510 related items. Local copy from 2026-12-29']
 PASS  valid JSON that is not a draft is kept too: {"Trail":["broken"]}  [status 'The last draft could not be read. A copy was kept. 499 of 510 related items. Local copy from 2026-12-29']
 PASS  valid JSON that is not a draft is kept too: null  [status 'The last draft could not be read. A copy was kept. 499 of 510 related items. Local copy from 2026-12-29']
+PASS  a later bad draft does not replace an earlier one  [4 copies]
+PASS  a draft that cannot be read or copied is never saved over  [status 'The last draft could not be read or copied. It is untouched, and new ideas are not being saved. 499 of 510 related items. Local copy from 2026-12-29', ideas 'Draft not saved']
+PASS  an idea that cannot be saved stays in the box  [typed 'keep me', 0 ideas]
 PASS  the app never crashed  []
 PASS  uninstall removes the app  []
 
@@ -31,29 +34,29 @@ Approved gates (this Sandbox is not the reference device, so these are not accep
 
 gate               limitMs measuredMs samples result
 ----               ------- ---------- ------- ------
-input p95: focus       100      35.90     110 within limit here
-input p95: open        100      84.50     206 within limit here
-input p95: close       100      44.30     105 within limit here
-input p95: explore     100      69.20     101 within limit here
-input p95: idea        100      33.10     105 within limit here
-frame p95            16.70      40.80     894 not measurable here: remote display adapter
-frame p99            33.30      48.30     894 not measurable here: remote display adapter
-cold start            8000       4931       1 too few samples, needs 20
-crash relaunch       10000       4635       1 within limit here
+input p95: focus       100      36.10     110 within limit here
+input p95: open        100      55.40     206 within limit here
+input p95: close       100      36.50     105 within limit here
+input p95: explore     100      71.80     101 within limit here
+input p95: idea        100         33     105 within limit here
+frame p95            16.70      37.60     892 not measurable here: remote display adapter
+frame p99            33.30      42.90     892 not measurable here: remote display adapter
+cold start            8000       5014       1 too few samples, needs 20
+crash relaunch       10000       4638       1 within limit here
 
 
 {
   "build": {
-    "commit": "96369432366d6e88cfc124bda190772563f1db24",
+    "commit": "9a1247ca86bf96418b1a1df5f59e9a62746df4b2",
     "uncommittedChanges": false,
     "node": "v26.3.0",
     "showcase": "288e3805a1eafd76acd81359bb255cbf7f8277b5",
-    "msixSha256": "D55FEB0F8162E208EA2EF2BE47CB11CF54CB52C01B749500D53221CAE2619F4F",
+    "msixSha256": "E58C755FF00EF057E1A93D5183FCC2E1A98CD94B6B926C66F37D5D724AD6ACEC",
     "tests": {
-      "commit": "96369432366d6e88cfc124bda190772563f1db24",
+      "commit": "9a1247ca86bf96418b1a1df5f59e9a62746df4b2",
       "uncommittedChanges": false,
       "script": "guest",
-      "scriptSha256": "2260FB08780A34D2683ACDB2BFE4B59FEEB8920918FCEFBD406399DC7002B0CF",
+      "scriptSha256": "EDC5C0DAB5E4025BEC2C4043F670080D32C15E84FDE35D3953EBF1B485D87CEC",
       "librarySha256": "D1782C77A6E60D58B21A522E1D826B5B709EAF395853F374819EE2D5D4E47137"
     }
   },
@@ -63,22 +66,22 @@ crash relaunch       10000       4635       1 within limit here
   "gpu": "NVIDIA GeForce RTX 5090, Microsoft Remote Display Adapter",
   "screen": "{X=0,Y=0,Width=3050,Height=1668}",
   "systemNode": false,
-  "installSeconds": 6.1,
+  "installSeconds": 6.4,
   "view": "2033.3333740234375x1112 scale 1.5",
   "engine": "0.2.2",
-  "engineLoadMs": 2971,
+  "engineLoadMs": 3050,
   "uiThreadFramesMs": {
-    "count": 894,
-    "p50": 31.1,
-    "p95": 40.8,
-    "p99": 48.3,
-    "max": 161.2,
+    "count": 892,
+    "p50": 31.2,
+    "p95": 37.6,
+    "p99": 42.9,
+    "max": 169.4,
     "over100": 1
   },
   "rebuildMs": {
     "count": 200,
-    "p50": 37.2,
-    "max": 80.3
+    "p50": 39.2,
+    "max": 72.1
   },
   "map": {
     "names": 16,
@@ -89,57 +92,57 @@ crash relaunch       10000       4635       1 within limit here
     "height": 739.3333129882812
   },
   "navigationFramesMs": {
-    "count": 2947,
-    "p50": 31.3,
-    "p95": 44.1,
-    "p99": 74.7,
-    "max": 115.4,
-    "over100": 2
+    "count": 2956,
+    "p50": 31.2,
+    "p95": 47.2,
+    "p99": 72.1,
+    "max": 103,
+    "over100": 1
   },
   "latencyMs": {
     "focus": {
       "count": 110,
-      "p50": 21.4,
-      "p95": 35.9,
-      "max": 37.9
+      "p50": 21.1,
+      "p95": 36.1,
+      "max": 37.8
     },
     "open": {
       "count": 206,
-      "p50": 49.1,
-      "p95": 84.5,
-      "max": 184.4
+      "p50": 41,
+      "p95": 55.4,
+      "max": 194.6
     },
     "close": {
       "count": 105,
-      "p50": 29.4,
-      "p95": 44.3,
-      "max": 47
+      "p50": 23,
+      "p95": 36.5,
+      "max": 38
     },
     "explore": {
       "count": 101,
-      "p50": 49.2,
-      "p95": 69.2,
-      "max": 85.8
+      "p50": 49.9,
+      "p95": 71.8,
+      "max": 74.5
     },
     "idea": {
       "count": 105,
-      "p50": 19.3,
-      "p95": 33.1,
-      "max": 34.1
+      "p50": 19.9,
+      "p95": 33,
+      "max": 49.3
     }
   },
-  "engineCrashRecoveryMs": 3340,
+  "engineCrashRecoveryMs": 3392,
   "aliveAfterHangKey": true,
-  "engineHangRecoveryMs": 8318,
-  "relaunchMs": 4635,
+  "engineHangRecoveryMs": 8608,
+  "relaunchMs": 4638,
   "startsMs": [
-    4931,
-    4150,
-    3982,
-    4108,
-    4039,
-    4238
+    5014,
+    4087,
+    4090,
+    3978,
+    4102,
+    4100
   ]
 }
 
-at 484 s
+at 794 s
