@@ -103,7 +103,7 @@ const methods = {
     return {
       revision, generatedAt: kb.generatedAt, start: engine.getHubNodeId(graph),
       nodes: graph.nodes.length, relationships: graph.edges.length,
-      clusters: graph.clusters.map(({ id, name, color }) => ({ id, name, color })),
+      clusters: graph.clusters.map(({ id, name, color }) => ({ id, name: String(name ?? id), color: String(color ?? '') })),
       loadMs: Math.round(performance.now() - started),
     };
   },
