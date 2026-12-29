@@ -55,7 +55,7 @@ let kb = null;
 let revision = 0;
 
 const need = () => { if (!kb) throw new RpcError(ERR.noKnowledgeBase, 'No knowledge set is open'); return kb; };
-const summary = (node) => ({ id: node.id, title: node.title, cluster: node.cluster, links: kb.degrees.get(node.id) ?? 0 });
+const summary = (node) => ({ id: node.id, title: node.title, cluster: node.cluster, icon: node.emoji ?? null, links: kb.degrees.get(node.id) ?? 0 });
 const mustFind = (id) => {
   const node = engine.getNode(need().graph, id);
   if (!node) throw new RpcError(ERR.nodeNotFound, 'That item is not in this knowledge set', { id });
@@ -89,13 +89,19 @@ const methods = {
       throw new RpcError(ERR.sourceUnavailable, 'The file is not a KBX manifest', { reason: 'shape' });
     }
     notify('kb.progress', { stage: 'building' });
-    const config = engine.DEFAULT_CONFIG;
+    let config = engine.DEFAULT_CONFIG;
+    if (params.configPath !== undefined) {
+      try { config = JSON.parse(readFileSync(text(params, 'configPath'), 'utf8')); } catch (error) {
+        throw new RpcError(ERR.sourceUnavailable, 'The configuration could not be read', { reason: error.code ?? error.name });
+      }
+    }
     const graph = await engine.loadKnowledgeBase(config, { source: new ManifestSource(manifest, config) });
     kb = { graph, degrees: engine.getNodeDegrees(graph), generatedAt: manifest.generatedAt ?? null };
     revision += 1;
     return {
       revision, generatedAt: kb.generatedAt, start: engine.getHubNodeId(graph),
       nodes: graph.nodes.length, relationships: graph.edges.length,
+      clusters: graph.clusters.map(({ id, name, color }) => ({ id, name, color })),
       loadMs: Math.round(performance.now() - started),
     };
   },
@@ -109,16 +115,16 @@ const methods = {
     return {
       revision, center: id, trimmed, totalNodes,
       nodes: graph.nodes.map(summary),
-      relationships: graph.edges.map(({ from, to, type, description }) => ({ from, to, type, description })),
+      relationships: graph.edges.map(({ from, to, type, relation, description }) => ({ from, to, kind: relation ?? type ?? 'related', description })),
     };
   },
 
   'graph.node'(params) {
     const node = mustFind(text(params, 'id'));
-    return {
-      revision, ...summary(node), markdown: node.rawContent,
-      related: engine.related(kb.graph, node.id).map(summary),
-    };
+    // related() is only the Engine's ranked top 12. Keep that order, then add every other direct connection.
+    const all = new Map([...engine.related(kb.graph, node.id), ...engine.neighbors(kb.graph, node.id)].map((item) => [item.id, item]));
+    all.delete(node.id);
+    return { revision, ...summary(node), markdown: node.rawContent, related: [...all.values()].map(summary) };
   },
 
   'graph.find'(params) {

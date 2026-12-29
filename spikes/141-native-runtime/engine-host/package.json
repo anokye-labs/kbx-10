@@ -11,5 +11,9 @@
   },
   "dependencies": {
     "@anokye-labs/kbexplorer-engine": "0.2.2"
+  },
+  "devDependencies": {
+    "@fluentui/svg-icons": "1.1.348",
+    "yaml": "2.9.1"
   }
 }

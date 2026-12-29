@@ -6,7 +6,6 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Shapes;
 using Windows.System;
 using Path = System.IO.Path;
 
@@ -18,9 +17,12 @@ public sealed partial class MainWindow : Window
     private readonly string _data = Windows.Storage.ApplicationData.Current.LocalFolder.Path;
     private readonly string _engineFolder = Path.Combine(AppContext.BaseDirectory, "engine");
     private List<Item> _items = [];
-    private readonly Dictionary<string, Ellipse> _marks = [];
-    private readonly List<Ellipse> _pool = []; // building 500 shapes for every view froze the app for up to half a second
-    private readonly SolidColorBrush _plain = new(Microsoft.UI.Colors.SteelBlue), _chosen = new(Microsoft.UI.Colors.Gold);
+    // "fixture" is the generated 10,000 item set the checks use. "showcase" is kbexplorer's own public content.
+    private readonly string _set = Environment.GetCommandLineArgs() is var args && Array.IndexOf(args, "--set") is var at and > 0 && at + 1 < args.Length && args[at + 1] == "fixture" ? "fixture" : "showcase";
+    private readonly List<Document> _reading = []; // items opened from one another; Escape goes back through them
+    private Reader? _reader;
+    private double _scrollTo;
+    private Item? _topic;
     private readonly List<double> _rebuild = [];
     private readonly Session _session;
     private readonly string? _sessionProblem;
@@ -43,6 +45,8 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         AppWindow.SetPresenter(AppWindowPresenterKind.FullScreen);
         Items.SelectionChanged += OnFocusChanged;
+        Map.Legend = Legend;
+        Map.Picked += id => { if (_items.FirstOrDefault(i => i.Id == id) is { } item) { Items.SelectedItem = item; Items.ScrollIntoView(item); _ = OpenAsync(id); } };
         Root.AddHandler(UIElement.PreviewKeyDownEvent, new KeyEventHandler(OnKey), true);
         (_session, _sessionProblem) = Session.Load(SessionPath);
         Idea.Text = _session.Typed;
@@ -55,7 +59,7 @@ public sealed partial class MainWindow : Window
         _ = ConnectAsync();
     }
 
-    private string SessionPath => Path.Combine(_data, "session.json");
+    private string SessionPath => Path.Combine(_data, _set == "fixture" ? "session.json" : "session.showcase.json");
 
     private async Task ConnectAsync()
     {
@@ -65,9 +69,10 @@ public sealed partial class MainWindow : Window
             {
                 _source?.Dispose();
                 string? lost = null;
-                var source = _source = new LocalEngineSource(_engineFolder, _test);
+                var source = _source = new LocalEngineSource(_engineFolder, _set, _test);
                 source.Lost += reason => DispatcherQueue.TryEnqueue(() => { lost = reason; if (ReferenceEquals(source, _source) && _state == "ready") _ = RecoverAsync(reason); });
                 _opened = await source.OpenAsync();
+                Look.Use(_opened.Clusters, Path.Combine(_engineFolder, _set + ".icons.json"));
                 try { await ShowAsync(_session.Center ?? _opened.Start, _session.Focus, _readyMs != 0); }
                 catch (ItemMissingException) { await ShowAsync(_opened.Start, null); }
                 if (lost is not null) throw new IOException(lost); // it went away while we were still opening it
@@ -98,17 +103,18 @@ public sealed partial class MainWindow : Window
     private async Task<bool> ShowAsync(string id, string? focus, bool recovering = false)
     {
         var request = ++_request;
-        var (nodes, total) = await _source!.AroundAsync(id, 500);
+        var around = await _source!.AroundAsync(id, 500); var nodes = around.Items;
         if (request != _request) return false; // a newer navigation won
         var inList = FocusManager.GetFocusedElement(Root.XamlRoot) is ListViewItem;
         var keepPlace = recovering && (Detail.Visibility == Visibility.Visible || ReferenceEquals(FocusManager.GetFocusedElement(Root.XamlRoot), Idea));
-        _total = total - 1;
+        _total = around.Total - 1;
         var began = Stopwatch.GetTimestamp();
-        Items.ItemsSource = _items = nodes.Where(n => n.Id != id).ToList(); // one change, not 499
+        Items.ItemsSource = _items = Describe(id, around); // one change, not 499
         _session.Center = id;
-        Heading.Text = nodes.First(n => n.Id == id).Title;
+        _topic = nodes.First(n => n.Id == id);
         if (!keepPlace) CloseDetail(false);
-        DrawMap(nodes);
+        Map.Show(id, around);
+        ShowHeading();
         var target = _items.FirstOrDefault(i => i.Id == focus) ?? _items.FirstOrDefault();
         Items.SelectedItem = target;
         if (target is null) { ShowStatus(); return true; }
@@ -120,45 +126,79 @@ public sealed partial class MainWindow : Window
         return true;
     }
 
-    // 500 items cannot each carry a 36 px label at 1080p, so the map shows marks and the list carries the words.
-    private void DrawMap(IReadOnlyList<Item> nodes)
+    private static List<Item> Describe(string topic, Around around)
     {
-        _marks.Clear();
-        while (_pool.Count < nodes.Count) { var made = new Ellipse(); _pool.Add(made); Map.Children.Add(made); }
-        for (var i = nodes.Count; i < _pool.Count; i++) _pool[i].Opacity = 0;
-        double w = Math.Max(Map.ActualWidth, 400), h = Math.Max(Map.ActualHeight, 400);
-        for (var i = 0; i < nodes.Count; i++)
-        {
-            var radius = Math.Sqrt((i + 0.5) / nodes.Count) * 0.46; var angle = i * 2.399963;
-            var mark = _pool[i]; mark.Width = mark.Height = 14; mark.Fill = _plain; mark.Opacity = 1;
-            Canvas.SetLeft(mark, w / 2 + Math.Cos(angle) * radius * w - 7); Canvas.SetTop(mark, h / 2 + Math.Sin(angle) * radius * h - 7);
-            _marks[nodes[i].Id] = mark;
-        }
+        var kinds = around.Relations.Where(r => r.From == topic || r.To == topic).Select(r => (Id: r.From == topic ? r.To : r.From, Words: Look.For(r.Kind).Label + (r.From == topic ? "" : " this"))).ToLookup(r => r.Id, r => r.Words);
+        return around.Items.Where(n => n.Id != topic).Select(n => n with { Kind = string.Join(", ", kinds[n.Id].Distinct().Take(3)) }).ToList();
+    }
+
+    private void ShowHeading()
+    {
+        if ((_reading.LastOrDefault()?.Item ?? _topic) is not { } item) return;
+        Heading.Text = item.Title;
+        HeadingIcon.Data = Look.Icon(item.Icon); HeadingIcon.Fill = item.Tint; HeadingIcon.Visibility = HeadingIcon.Data is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void OnFocusChanged(object sender, SelectionChangedEventArgs e)
     {
-        foreach (var old in e.RemovedItems.OfType<Item>()) if (_marks.TryGetValue(old.Id, out var m)) { m.Fill = _plain; m.Width = m.Height = 14; }
         if (Items.SelectedItem is not Item now) return;
-        if (_marks.TryGetValue(now.Id, out var mark)) { mark.Fill = _chosen; mark.Width = mark.Height = 28; }
+        Map.Choose(now.Id);
         _session.Focus = now.Id;
         Acknowledge("focus");
     }
 
-    private async void OnItemClick(object sender, ItemClickEventArgs e)
+    private void OnItemClick(object sender, ItemClickEventArgs e) { if (e.ClickedItem is Item item) _ = OpenAsync(item.Id); }
+
+    private async Task OpenAsync(string id)
     {
-        if (e.ClickedItem is not Item item || _state != "ready") return; // a read queued behind a slow reopen would time out and kill it
+        if (_state != "ready") return; // a read queued behind a slow reopen would time out and kill it
+        var request = ++_request;
         try
         {
-            var body = await _source!.ReadAsync(item.Id);
-            DetailText.Text = item.Title + "\n\n" + body;
-            Detail.Visibility = Visibility.Visible;
-            DetailScroll.ChangeView(null, 0, null, true);
-            Explore.Tag = item.Id;
-            Explore.Focus(FocusState.Keyboard);
+            var document = await _source!.ReadAsync(id);
+            if (request != _request) return; // a newer navigation won
+            _reading.Add(document); Read(document);
             Acknowledge("open");
         }
         catch (Exception error) when (error is IOException or TimeoutException or ItemMissingException) { Report(error); }
+    }
+
+    private void Read(Document document)
+    {
+        if (_reader is not null) _reader.Closed = true;
+        _scrollTo = 0;
+        _reader = new Reader(document.Related.Select(r => r.Id).ToHashSet(), id => _ = OpenAsync(id));
+        _reader.Fill(Page, document.Markdown, document.Item.Title);
+        // Items the text links to come first, so arrow keys reach them without hunting for a link in the text.
+        var order = document.Related.OrderBy(r => _reader.Links.IndexOf(r.Id) is var at and >= 0 ? at : int.MaxValue).Take(12); // otherwise in the Engine's own order
+        RelatedBar.Children.Clear();
+        foreach (var item in order)
+        {
+            var face = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+            if (Look.Icon(item.Icon) is { } icon) face.Children.Add(new Microsoft.UI.Xaml.Shapes.Path { Data = icon, Fill = item.Tint, Width = 32, Height = 32, Stretch = Stretch.Uniform });
+            face.Children.Add(new TextBlock { Text = item.Title, FontSize = 30, MaxWidth = 360, TextTrimming = TextTrimming.CharacterEllipsis });
+            var go = new Button { Content = face, Padding = new(20, 12, 20, 12), FocusVisualPrimaryThickness = new(5), FocusVisualPrimaryBrush = Look.Brush(Look.Gold) };
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(go, item.Title);
+            go.Click += (_, _) => _ = OpenAsync(item.Id);
+            RelatedBar.Children.Add(go);
+        }
+        Detail.Visibility = Visibility.Visible;
+        DetailScroll.ViewChanged -= OnScrolled; DetailScroll.ViewChanged += OnScrolled;
+        DetailScroll.ChangeView(null, 0, null, true); RelatedScroll.ChangeView(0, null, null, true);
+        Explore.Tag = document.Item.Id;
+        ShowHeading(); ShowStatus();
+        Explore.Focus(FocusState.Keyboard);
+    }
+
+    // A wheel, a touch or a focused link can also move the page. Follow it once it stops.
+    private void OnScrolled(object? sender, ScrollViewerViewChangedEventArgs e) { if (!e.IsIntermediate) _scrollTo = DetailScroll.VerticalOffset; }
+
+    /// <summary>Left and right along the row under the text.</summary>
+    private void Along(int step)
+    {
+        var row = new List<Control> { Explore }; row.AddRange(RelatedBar.Children.OfType<Control>());
+        var at = row.IndexOf((FocusManager.GetFocusedElement(Root.XamlRoot) as Control)!);
+        row[Math.Clamp(at + step, 0, row.Count - 1)].Focus(FocusState.Keyboard);
     }
 
     private void OnExplore(object sender, RoutedEventArgs e)
@@ -179,7 +219,7 @@ public sealed partial class MainWindow : Window
 
     private void CloseDetail(bool refocus)
     {
-        Detail.Visibility = Visibility.Collapsed;
+        Detail.Visibility = Visibility.Collapsed; _reading.Clear(); if (_reader is not null) _reader.Closed = true; _reader = null; ShowHeading(); if (_state == "ready") ShowStatus();
         if (refocus && Items.SelectedItem is { } item) { (Items.ContainerFromItem(item) as Control)?.Focus(FocusState.Keyboard); Acknowledge("close"); }
     }
 
@@ -191,13 +231,17 @@ public sealed partial class MainWindow : Window
         if (_test && name is not null && !e.KeyStatus.WasKeyDown) _pending.Add((name, Stopwatch.GetTimestamp()));
         switch (e.Key)
         {
+            case VirtualKey.Escape when _reading.Count > 1: _reading.RemoveAt(_reading.Count - 1); Read(_reading[^1]); e.Handled = true; break;
             case VirtualKey.Escape when Detail.Visibility == Visibility.Visible: CloseDetail(true); e.Handled = true; break;
             case VirtualKey.Escape when _session.Trail.Count > 0 && _state == "ready":
                 var place = _session.Trail[^1]; var back = place.Split('\n');
                 void Drop() { if (_session.Trail.LastOrDefault() == place) _session.Trail.RemoveAt(_session.Trail.Count - 1); }
                 _ = GoAsync(back[0], back[1], Drop, Drop); e.Handled = true; break;
-            case VirtualKey.Up or VirtualKey.Down when ReferenceEquals(e.OriginalSource, Explore):
-                DetailScroll.ChangeView(null, DetailScroll.VerticalOffset + (e.Key == VirtualKey.Up ? -200 : 200), null); e.Handled = true; break;
+            case VirtualKey.Up or VirtualKey.Down when Detail.Visibility == Visibility.Visible && !ReferenceEquals(e.OriginalSource, Idea):
+                // Count from where the last press was going, not from where the animation has got to, or quick presses are lost.
+                _scrollTo = Math.Clamp(_scrollTo + (e.Key == VirtualKey.Up ? -200 : 200), 0, DetailScroll.ScrollableHeight);
+                DetailScroll.ChangeView(null, _scrollTo, null); e.Handled = true; break;
+            case VirtualKey.Left or VirtualKey.Right when Detail.Visibility == Visibility.Visible && !ReferenceEquals(e.OriginalSource, Idea): Along(e.Key == VirtualKey.Left ? -1 : 1); e.Handled = true; break;
             case VirtualKey.F5 when _state == "failed": _restarts = 0; _state = "starting"; _ = ConnectAsync(); e.Handled = true; break;
             case VirtualKey.F6: if (ReferenceEquals(FocusManager.GetFocusedElement(Root.XamlRoot), Idea)) CloseDetail(true); else Idea.Focus(FocusState.Keyboard); e.Handled = true; break;
             case VirtualKey.F9 when _test: _frames.Clear(); _rebuild.Clear(); _lastFrame = 0; break; // start of a measured segment
@@ -221,7 +265,7 @@ public sealed partial class MainWindow : Window
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { _saved = false; IdeaStatus.Text = "Draft not saved"; _problem = error.Message; }
     }
     private void ShowIdeas() => IdeaStatus.Text = $"{_session.Ideas.Count} {(_session.Ideas.Count == 1 ? "idea" : "ideas")}, draft {(_session.SavedAt is { } at ? $"saved {at:HH:mm:ss}" : "not saved yet")}";
-    private void ShowStatus() => Status.Text = (_sessionProblem is null ? "" : _sessionProblem + " ") + $"{(_total > _items.Count ? $"{_items.Count} of {_total}" : _items.Count)} related items. Local copy from {_opened?.AsOf}";
+    private void ShowStatus() => Status.Text = _reading.LastOrDefault() is { } open ? $"{Look.ClusterName(open.Item.Cluster)}. {open.Related.Count} related items. Up and Down scroll, Left and Right choose where to go next." : (_sessionProblem is null ? "" : _sessionProblem + " ") + $"{(_total > _items.Count ? $"{_items.Count} of {_total}" : _items.Count)} related items. Local copy from {_opened?.AsOf}";
 
     private void Acknowledge(string name)
     {
@@ -254,7 +298,8 @@ public sealed partial class MainWindow : Window
         {
             writtenAt = DateTimeOffset.Now, state = _state, problem = _problem, recoveries = Recoveries, readyMs = Math.Round(_readyMs),
             view = Detail.Visibility == Visibility.Visible ? "detail" : "items", center = _session.Center, focusItem = _session.Focus,
-            focusedControl = focused is ListViewItem ? "Items" : focused?.Name, listItems = _items.Count, totalRelated = _total, marks = _marks.Count, rebuildMs = new { count = _rebuild.Count, p50 = P(_rebuild, .5), max = P(_rebuild, 1) },
+            focusedControl = focused is ListViewItem ? "Items" : focused?.Name, set = _set, listItems = _items.Count, totalRelated = _total, marks = Map.Marks, map = new { names = Map.Names, icons = Map.Icons, lines = Map.LinesDrawn, lineStyles = Map.LineStyles, width = Map.ActualWidth, height = Map.ActualHeight },
+            reading = _reading.Select(r => r.Item.Id), relatedToOpen = _reading.LastOrDefault()?.Related.Count ?? 0, blocks = _reader?.Blocks ?? 0, blocksShown = _reader is null ? 0 : Page.Children.Count, pageComplete = _reader?.Complete ?? false, textLinks = _reader?.Links.Count ?? 0, relatedShown = RelatedBar.Children.Count, scrolled = DetailScroll.VerticalOffset, scrollable = DetailScroll.ScrollableHeight, rebuildMs = new { count = _rebuild.Count, p50 = P(_rebuild, .5), max = P(_rebuild, 1) },
             ideas = _session.Ideas.Count, typed = Idea.Text, status = Status.Text, savedAt = _session.SavedAt, enginePid = _opened?.ProcessId ?? 0,
             engine = _opened?.Engine, nodes = _opened?.Nodes ?? 0, relationships = _opened?.Relationships ?? 0, engineLoadMs = _opened?.LoadMs ?? 0,
             width = Root.ActualWidth, height = Root.ActualHeight, scale = Root.XamlRoot?.RasterizationScale,

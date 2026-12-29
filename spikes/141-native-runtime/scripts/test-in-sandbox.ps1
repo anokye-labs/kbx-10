@@ -1,14 +1,16 @@
-# Runs guest.ps1 against the packaged app in a fresh, offline Windows Sandbox. Stops only the Sandbox it started.
+# Runs one guest script against the packaged app in a fresh, offline Windows Sandbox. Stops only the Sandbox it started.
+# guest.ps1 holds the main checks. guest-showcase.ps1 checks the map and reading view on kbexplorer's public content.
+param([ValidateSet('guest', 'guest-showcase')][string]$Script = 'guest')
 $ErrorActionPreference = 'Stop'
-$root = Split-Path $PSScriptRoot; $in = "$root\artifacts\in"; $out = "$root\artifacts\out"
+$root = Split-Path $PSScriptRoot; $in = "$root\artifacts\in"; $out = "$root\artifacts\out-$Script"
 if (@((wsb list --raw | ConvertFrom-Json).WindowsSandboxEnvironments).Where({ $_ }).Count) { throw 'A Windows Sandbox is already running. Not touching it.' }
 Remove-Item $in, $out -Recurse -Force -ErrorAction Ignore; New-Item $in, $out -ItemType Directory | Out-Null
 $build = Get-Content "$root\artifacts\build.json" -Raw | ConvertFrom-Json
 if ($build.msixSha256 -ne (Get-FileHash "$root\artifacts\kbx10-spike.msix").Hash) { throw 'The package is not the one build.ps1 described. Build again.' }
 # The checks can change without a rebuild, so say which version of them ran.
-$build | Add-Member tests ([ordered]@{ commit = git -C $root rev-parse HEAD; uncommittedChanges = [bool](git -C $root status --porcelain -- .); guestSha256 = (Get-FileHash "$PSScriptRoot\guest.ps1").Hash })
+$build | Add-Member tests ([ordered]@{ commit = git -C $root rev-parse HEAD; uncommittedChanges = [bool](git -C $root status --porcelain -- .); script = $Script; scriptSha256 = (Get-FileHash "$PSScriptRoot\$Script.ps1").Hash; librarySha256 = (Get-FileHash "$PSScriptRoot\guest-lib.ps1").Hash })
 $build | ConvertTo-Json | Set-Content "$in\build.json"
-Copy-Item "$root\artifacts\kbx10-spike.msix", "$PSScriptRoot\guest.ps1" $in
+Copy-Item "$root\artifacts\kbx10-spike.msix", "$PSScriptRoot\$Script.ps1", "$PSScriptRoot\guest-lib.ps1" $in
 # Only the public certificate enters the Sandbox. Nothing is trusted on this computer.
 $sig = Get-AuthenticodeSignature "$in\kbx10-spike.msix"; [IO.File]::WriteAllBytes("$in\test.cer", $sig.SignerCertificate.Export('Cert'))
 $config = "<Configuration><Networking>Disable</Networking><VGpu>Enable</VGpu><ClipboardRedirection>Disable</ClipboardRedirection><AudioInput>Disable</AudioInput><VideoInput>Disable</VideoInput><MappedFolders><MappedFolder><HostFolder>$in</HostFolder><SandboxFolder>C:\kbx\in</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder><MappedFolder><HostFolder>$out</HostFolder><SandboxFolder>C:\kbx\out</SandboxFolder><ReadOnly>false</ReadOnly></MappedFolder></MappedFolders></Configuration>"
@@ -23,7 +25,7 @@ try {
     wsb exec --id $id -r ExistingLogin -c 'cmd /c echo ready > C:\kbx\out\login.txt' 2>&1 | Out-Null; $started = Test-Path "$out\login.txt"
   }
   if (-not $started) { throw 'The Sandbox user session never became available' }
-  $run = Start-ThreadJob { wsb exec --id $using:id -r ExistingLogin -c 'powershell -NoProfile -ExecutionPolicy Bypass -File C:\kbx\in\guest.ps1' 2>&1 }
+  $run = Start-ThreadJob { wsb exec --id $using:id -r ExistingLogin -c "powershell -NoProfile -ExecutionPolicy Bypass -File C:\kbx\in\$using:Script.ps1" 2>&1 }
   while (-not (Test-Path "$out\done.txt") -and (Get-Date) -lt $limit) { Start-Sleep -Milliseconds 500 }
   if (-not (Test-Path "$out\done.txt")) { "Timed out. $(Receive-Job $run)" }
 } finally { wsb stop --id $id | Out-Null }

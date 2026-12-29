@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { after, before, describe, it } from 'node:test';
+import { plainPath } from './svg-path.mjs';
 import { makeFixture } from './make-fixture.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'kbx10-host-'));
@@ -74,6 +75,21 @@ describe('protocol', { concurrency: true }, () => {
     await h.call('kb.open', { manifestPath: file('small.json', small) });
     assert.equal((await h.call('graph.node', { id: 'zz' })).error.code, -32013);
     assert.equal((await h.call('graph.neighborhood', { id: 'a', maxNodes: 501 })).error.code, -32602);
+    h.child.kill();
+  });
+
+  it('passes on what a map needs: icon, topic colors and the kind of each relationship', async () => {
+    const h = start(); await h.init();
+    const doc = (id, more, body) => `---\nid: ${id}\ntitle: ${id}\ncluster: one\n${more}---\n\n${body}\n`;
+    const manifestPath = file('map.json', { ...small, authoredContent: { 'content/a.md': doc('a', 'emoji: Home\n', 'See [b](b).'), 'content/b.md': doc('b', '', 'Text') } });
+    const { DEFAULT_CONFIG } = await import('@anokye-labs/kbexplorer-engine');
+    const configPath = file('map.config.json', { ...DEFAULT_CONFIG, clusters: { one: { name: 'First', color: '#123456' } } });
+    const opened = (await h.call('kb.open', { manifestPath, configPath })).result;
+    assert.deepEqual(opened.clusters.filter((c) => c.id === 'one'), [{ id: 'one', name: 'First', color: '#123456' }]);
+    const { nodes, relationships } = (await h.call('graph.neighborhood', { id: 'a' })).result;
+    assert.deepEqual(nodes.map((n) => [n.id, n.icon]).sort(), [['a', 'Home'], ['b', null]]);
+    assert.ok(relationships.length > 0 && relationships.every((r) => r.from && r.to && r.kind), JSON.stringify(relationships));
+    assert.equal((await h.call('kb.open', { manifestPath, configPath: file('broken.json', '{') })).error.code, -32012);
     h.child.kill();
   });
 
@@ -158,8 +174,19 @@ describe('approved fixture', () => {
   it('has exactly 10,000 nodes and 50,000 relationships', () => assert.deepEqual([opened.nodes, opened.relationships], [10_000, 50_000]));
   it('fills a 500-item view from a large topic', async () => {
     const { result } = await h.call('graph.neighborhood', { id: 'topic-000', maxNodes: 500 });
+    const whole = (await h.call('graph.node', { id: 'topic-000' })).result.related;
+    assert.equal(whole.length, result.totalNodes - 1, 'an item lists every direct connection, not only the top ranked');
+    assert.equal(new Set(whole.map((n) => n.id)).size, whole.length);
     assert.equal(result.nodes.length, 500);
     assert.equal(result.trimmed, true);
     assert.ok(result.nodes.some((n) => n.id === 'topic-000'));
   });
+});
+
+describe('icon outlines', () => {
+  it('separates arc flags and makes commands absolute', () => {
+    assert.equal(plainPath('M1 1a2 2 0 012 2h3v-.5.5z'), 'M1 1 A2 2 0 0 1 3 3 H6 V2.5 V3 Z');
+    assert.equal(plainPath('m1 1 2 0-1-1zm1 1h1'), 'M1 1 L3 1 L2 0 Z M2 2 H3');
+  });
+  it('refuses what it does not understand', () => assert.throws(() => plainPath('M1 1 X2')));
 });
