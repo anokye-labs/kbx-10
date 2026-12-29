@@ -256,7 +256,10 @@ public sealed partial class MainWindow : Window
                 DetailScroll.ChangeView(null, _scrollTo, null); e.Handled = true; break;
             case VirtualKey.Left or VirtualKey.Right when Detail.Visibility == Visibility.Visible && !ReferenceEquals(e.OriginalSource, Idea): Along(e.Key == VirtualKey.Left ? -1 : 1); e.Handled = true; break;
             case VirtualKey.F5 when _state == "failed": _restarts = 0; _state = "starting"; _ = ConnectAsync(); e.Handled = true; break;
-            case VirtualKey.F6: if (Typing) CloseDetail(true); else Idea.Focus(FocusState.Keyboard); e.Handled = true; break;
+            case VirtualKey.F6 when Typing:
+                if (_opening != 0 && _state == "ready") { _request++; _opening = 0; } // back to the list, so an item still opening must not appear
+                CloseDetail(true); e.Handled = true; break;
+            case VirtualKey.F6: Idea.Focus(FocusState.Keyboard); e.Handled = true; break;
             case VirtualKey.F9 when _test: _frames.Clear(); _rebuild.Clear(); _lastFrame = 0; break; // start of a measured segment
             case VirtualKey.F11 when _test: _ = Fault("exit"); break;
             case VirtualKey.F12 when _test: _ = Fault("hang"); break;

@@ -46,6 +46,9 @@ try {
     Press Enter; Press F6; Start-Sleep -Milliseconds 400; $c = Wait-For { param($c) $true } 5; if ($c.focusedControl -eq 'Idea' -and $c.view -eq 'items') { $kept++ }
     Press F6; [void](Wait-For { param($c) $c.view -eq 'items' -and $c.focusedControl -eq 'Items' } 5) }
   Check 'an item that is still opening does not take focus from typing' ($kept -eq 10 -and (Context).latency.open.count -eq $opens) "$kept of 10, $((Context).latency.open.count - $opens) opened anyway"
+  $kept = 0; foreach ($n in 1..10) {
+    Press Enter; Press F6; Press F6; Start-Sleep -Milliseconds 400; $c = Wait-For { param($c) $true } 5; if ($c.focusedControl -eq 'Items' -and $c.view -eq 'items') { $kept++ } }
+  Check 'going to the idea box and back cancels an item that is still opening' ($kept -eq 10 -and (Context).latency.open.count -eq $opens) "$kept of 10, $((Context).latency.open.count - $opens) opened anyway"
 
   # Real text is far more varied than the fixture, so open everything this topic reaches.
   Press F9; $opened = 0; $empty = 0; for ($i = 0; $i -lt 60; $i++) { Press Up; Start-Sleep -Milliseconds 30 }
