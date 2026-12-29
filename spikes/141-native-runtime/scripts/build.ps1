@@ -4,7 +4,7 @@ $root = Split-Path $PSScriptRoot; $app = "$root\app"; $payload = "$app\payload";
 function Assert-Exit([string]$Step) { if ($LASTEXITCODE -ne 0) { throw "$Step failed with exit code $LASTEXITCODE" } }
 Remove-Item $payload, $out -Recurse -Force -ErrorAction Ignore
 New-Item $payload, $out -ItemType Directory -Force | Out-Null
-Copy-Item "$root\engine-host\host.mjs", "$root\engine-host\package.json", "$root\engine-host\package-lock.json" $payload
+Copy-Item "$root\engine-host\host.mjs", "$root\engine-host\nearby.mjs", "$root\engine-host\package.json", "$root\engine-host\package-lock.json" $payload
 Copy-Item (Get-Command node.exe).Source "$payload\node.exe"
 # Build tools install at the same time as what goes into the package.
 $tools = "$root\engine-host"; $installing = Start-ThreadJob { npm ci --prefix $using:tools --ignore-scripts --no-audit --no-fund --loglevel=error; if ($LASTEXITCODE) { throw 'npm ci for the build tools failed' } }

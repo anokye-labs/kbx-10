@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import * as engine from '@anokye-labs/kbexplorer-engine';
 import { ManifestSource } from '@anokye-labs/kbexplorer-engine/sources';
+import { indexOf, nearby } from './nearby.mjs';
 
 export const PROTOCOL = '0.1';
 const MAX_LINE = 1024 * 1024;
@@ -97,7 +98,7 @@ const methods = {
       }
     }
     const graph = await engine.loadKnowledgeBase(config, { source: new ManifestSource(manifest, config) });
-    kb = { graph, degrees: engine.getNodeDegrees(graph), generatedAt: manifest.generatedAt ?? null };
+    kb = { graph, index: indexOf(graph), degrees: engine.getNodeDegrees(graph), generatedAt: manifest.generatedAt ?? null };
     revision += 1;
     return {
       revision, generatedAt: kb.generatedAt, start: engine.getHubNodeId(graph),
@@ -111,7 +112,7 @@ const methods = {
     const id = text(params, 'id');
     const maxNodes = whole(params, 'maxNodes', 60, 500);
     mustFind(id);
-    const around = engine.subgraph(kb.graph, id, { radius: 1 });
+    const around = engine.subgraph(nearby(kb.graph, kb.index, id), id, { radius: 1 });
     const { graph, trimmed, totalNodes } = engine.trimGraphToLimits(around, id, maxNodes, maxNodes * 4);
     return {
       revision, center: id, trimmed, totalNodes,

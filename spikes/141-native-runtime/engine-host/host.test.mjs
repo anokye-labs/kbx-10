@@ -7,6 +7,8 @@ import { createInterface } from 'node:readline';
 import { after, before, describe, it } from 'node:test';
 import { plainPath } from './svg-path.mjs';
 import { makeFixture } from './make-fixture.mjs';
+import * as engine from '@anokye-labs/kbexplorer-engine';
+import { indexOf, nearby } from './nearby.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'kbx10-host-'));
 const file = (name, value) => { const p = join(dir, name); writeFileSync(p, typeof value === 'string' ? value : JSON.stringify(value)); return p; };
@@ -187,6 +189,17 @@ describe('approved fixture', () => {
     assert.equal(result.nodes.length, 500);
     assert.equal(result.trimmed, true);
     assert.ok(result.nodes.some((n) => n.id === 'topic-000'));
+  });
+});
+
+describe('one-step index', () => {
+  it('gives the same answer as asking the Engine about the whole graph', () => {
+    // Includes relationships to missing items, to the same item, and more than one between two items.
+    const nodes = Array.from({ length: 300 }, (_, i) => ({ id: `n${i}`, title: `N${i}`, cluster: `c${i % 7}`, content: '', rawContent: '', connections: [] }));
+    const edges = Array.from({ length: 1500 }, (_, i) => ({ from: `n${(i * 31) % 300}`, to: `n${(i * i * 17 + i) % 320}`, type: 'related', description: `${i}` }));
+    const graph = { nodes, edges, clusters: Array.from({ length: 9 }, (_, i) => ({ id: `c${i}`, name: '', color: '' })), related: Object.fromEntries(nodes.map((n, i) => [n.id, [`n${(i + 1) % 300}`, `n${(i * 7) % 300}`]])) };
+    const index = indexOf(graph);
+    for (const { id } of nodes) assert.deepEqual(engine.subgraph(nearby(graph, index, id), id, { radius: 1 }), engine.subgraph(graph, id, { radius: 1 }), id);
   });
 });
 

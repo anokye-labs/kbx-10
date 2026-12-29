@@ -44,6 +44,8 @@ public sealed partial class MainWindow : Window
 
     public MainWindow()
     {
+        // Memory cleanup held up the screen for 5 to 25 ms in the middle of a follow. This asks for the short kind.
+        if (!Environment.GetCommandLineArgs().Contains("--default-gc")) System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency;
         InitializeComponent();
         AppWindow.SetPresenter(AppWindowPresenterKind.FullScreen);
         Items.SelectionChanged += OnFocusChanged;
