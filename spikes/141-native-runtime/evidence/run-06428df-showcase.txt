@@ -15,6 +15,7 @@ PASS  a link inside the text opens its item  [graph-network > graph-engine]
 PASS  Escape returns to the map at the same item  [readme / graph-network]
 PASS  Escape right after Enter cancels the open and stays on the topic  [10 of 10, 0 opened anyway, at readme / graph-network, view items]
 PASS  an item that is still opening does not take focus from typing  [10 of 10, 0 opened anyway]
+PASS  going to the idea box and back cancels an item that is still opening  [10 of 10, 0 opened anyway]
 PASS  every item on the topic opens  [49 of 49]
 PASS  no browser component is loaded  [modules: ]
 PASS  the app never crashed  []
@@ -23,16 +24,16 @@ Approved gates (this Sandbox is not the reference device, so these are not accep
 
 {
   "build": {
-    "commit": "2882d24c0882f2bdeea239ad51e02fa3bca13e78",
+    "commit": "06428df2db707c74e8e1df285eab16c8aaaa1e6e",
     "uncommittedChanges": false,
     "node": "v26.3.0",
     "showcase": "288e3805a1eafd76acd81359bb255cbf7f8277b5",
-    "msixSha256": "F05CA98CC9900BA8832B84B093EF0C4B970C75FBA4EC1AFD325764E0B9249331",
+    "msixSha256": "0B4A8DC8792966E79B545DC641898349C0959F806E443A604A9B8A549A1F6014",
     "tests": {
-      "commit": "2882d24c0882f2bdeea239ad51e02fa3bca13e78",
+      "commit": "06428df2db707c74e8e1df285eab16c8aaaa1e6e",
       "uncommittedChanges": false,
       "script": "guest-showcase",
-      "scriptSha256": "DF9E44AA2B8BD7118A493A109C1F3E70EB79EDBD54BD0676984CA1B2217D0C1F",
+      "scriptSha256": "B509D6A353561710D78C93D6907CD359E908E56E908847EB82DB096DC9579427",
       "librarySha256": "D1782C77A6E60D58B21A522E1D826B5B709EAF395853F374819EE2D5D4E47137"
     }
   },
@@ -42,52 +43,52 @@ Approved gates (this Sandbox is not the reference device, so these are not accep
   "gpu": "NVIDIA GeForce RTX 5090, Microsoft Remote Display Adapter",
   "screen": "{X=0,Y=0,Width=3050,Height=1668}",
   "systemNode": false,
-  "installSeconds": 6.3,
+  "installSeconds": 5.8,
   "view": "2033.3333740234375x1112 scale 1.5",
   "engine": "0.2.2",
-  "engineLoadMs": 374,
-  "readyMs": 2142,
-  "firstLongPageMs": 185.4,
+  "engineLoadMs": 417,
+  "readyMs": 2268,
+  "firstLongPageMs": 212.5,
   "longPageFramesMs": {
-    "count": 11,
-    "p50": 38.7,
-    "p95": 64.4,
-    "p99": 64.4,
-    "max": 64.4,
-    "over100": 0
+    "count": 15,
+    "p50": 31.3,
+    "p95": 108.1,
+    "p99": 108.1,
+    "max": 108.1,
+    "over100": 1
   },
   "latencyMs": {
     "focus": {
       "count": 112,
-      "p50": 21,
-      "p95": 38.7,
-      "max": 1113.3
+      "p50": 23.7,
+      "p95": 38.4,
+      "max": 1053.6
     },
     "open": {
       "count": 51,
-      "p50": 58.6,
-      "p95": 84.6,
-      "max": 185.4
+      "p50": 58.5,
+      "p95": 81.6,
+      "max": 212.5
     },
     "explore": {
       "count": 1,
-      "p50": 180.3,
-      "p95": 180.3,
-      "max": 180.3
+      "p50": 179,
+      "p95": 179,
+      "max": 179
     },
     "close": {
       "count": 52,
-      "p50": 22.7,
-      "p95": 575.9,
-      "max": 8412.8
+      "p50": 23.3,
+      "p95": 650.5,
+      "max": 8369.3
     }
   },
   "framesMs": {
-    "count": 1546,
+    "count": 1541,
     "p50": 31.2,
-    "p95": 34.6,
-    "p99": 42.2,
-    "max": 69.1,
+    "p95": 34.2,
+    "p99": 43.2,
+    "max": 63.3,
     "over100": 0
   },
   "rebuildMs": {
@@ -97,4 +98,4 @@ Approved gates (this Sandbox is not the reference device, so these are not accep
   }
 }
 
-at 214 s
+at 220 s

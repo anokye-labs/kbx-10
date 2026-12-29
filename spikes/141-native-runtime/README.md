@@ -21,9 +21,9 @@ flowchart LR
 A native map and a native reading view, on the same content as the
 [web version](https://anokye-labs.github.io/kbexplorer-template/). There is no web view.
 
-![A topic with 49 related items: a list on the left and, on the right, a map with icons, names and lines](evidence/map-2882d24.png)
+![A topic with 49 related items: a list on the left and, on the right, a map with icons, names and lines](evidence/map-06428df.png)
 
-![A formatted page with a heading, inline code, a link and a code block, above a row of related items](evidence/reading-2882d24.png)
+![A formatted page with a heading, inline code, a link and a code block, above a row of related items](evidence/reading-06428df.png)
 
 The map draws up to 40 items in full, as the web version does, and the rest as dots. Names are
 shown only where they fit. The list names every item, up to the limit of 500 in one view.
@@ -60,8 +60,9 @@ ignores. Never use it for anything else.
   display. They are not acceptance results.
 - **Checks and gates are separate.** Checks pass or fail on behavior. Performance numbers are
   listed beside the approved limits and never decide a pass.
-- **Map names are 24 px.** The approved limit for primary labels is 36 px. The list meets it, but the
-  map does not. Larger names would mean fewer names.
+- **Some text is smaller than the approved limits** of 36 px for primary labels and 48 px for
+  headings. Map names are 24 px, buttons in the reading view are 30 to 32 px, and headings inside the
+  text are 35 to 46 px. Larger map names would mean fewer names.
 - **Not tested:** 1080p at 60 Hz, viewing distance, contrast, screen reader, pointer or remote,
   suspend and resume, update and rollback, long sessions, participants.
 - **Do not load real knowledge.** Restricted text can get through
@@ -79,22 +80,28 @@ The spike had to fill these gaps itself. A product should not.
 | Relation names are published, but not their labels, colors or line styles | `Look.cs` copies the web version's table |
 | Safe text is published as HTML, which native controls cannot show | `Reader.cs` parses the raw Markdown |
 | `related()` returns the top 12 only, and its result does not say so | The host adds the rest from `neighbors()` |
-| A number as a topic name stops the whole load, and an item with a number as its `id` cannot be opened ([engine#74](https://github.com/anokye-labs/kbexplorer-engine/issues/74)) | Nothing. Neither is handled |
+| A number as a topic name stops the whole load, and an item with a number as its `id` cannot be opened. From reading the code, a topic that includes such an item fails too ([engine#74](https://github.com/anokye-labs/kbexplorer-engine/issues/74)) | Nothing. Neither is handled |
 
 ## Evidence
 
 `evidence/` holds the test output.
 
-- `run-2882d24.txt` and `run-2882d24-showcase.txt` are this code: 28 of 28 main checks and 20 of 20
-  checks on the public content. In the second file, ignore the `close` times and the largest `focus`
-  time. Keys that scroll or step back start those timers too, and they run until the next real move
-  or close.
+- `run-06428df.txt` and `run-06428df-repeat.txt` are two runs of the main checks on this code: 28 of
+  28 each time.
+- `run-06428df-showcase.txt` is the public content on this code: 21 of 21. Ignore its `close` times
+  and its largest `focus` time. Keys that scroll or step back start those timers too, and they run
+  until the next real move or close.
+- `host-tests-06428df.txt` has the host tests: 15 pass and 2 are expected failures.
+- `runs-new-map-earlier-versions.txt` has the main checks on five earlier versions of the new map.
 - `run-4aed7b9.txt` is from before the native map and reading view: 25 of 25.
 - The two files named after `bba5474` and `f8f3c9a` come from before this code moved here, so those
   commits are not in this repository. They show the longest navigation frame before (514 ms) and
   after (55 ms) one performance fix.
 
-The richer map costs time. On a 500-item topic the longest navigation frame went from 52 ms to
-106 ms, on a very fast workstation. Following a relationship took 83 ms at p95 in this run, and
-between 78 and 102 ms in earlier runs of the new map. The limit is 100 ms, so expect a slower mini-PC
-to miss it without more work.
+**Following a relationship does not meet its limit.** The limit is 100 ms at p95. Seven runs with the
+new map took 78 to 187 ms, and three of them were over. The two runs of this code took 187 and 150 ms.
+The version before it took 83 ms and differs only in how it handles F6, so the cause is not known. The
+host is a shared desktop with other programs running.
+
+The longest navigation frame on a 500-item topic was 104 to 159 ms in the same runs. It was 52 ms in
+the last run before the new map. Expect a mini-PC to be slower than this workstation.
