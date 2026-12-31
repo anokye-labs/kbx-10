@@ -1,0 +1,28 @@
+2026-12-30, Ryzen 9 5950X desktop, Windows 11, Node v26.3.0, .NET SDK 11.0.100-rc.1.26425.128. Other programs were running.
+
+== In Node
+content: 578 items, 1224 links, 1272957 characters, shared ids 0, access labels 0, Wikipedia articles 0, connections to no item 94
+content-by-engine-0.1.1: 578 items, 1224 links, 1272957 characters, shared ids 0, access labels 0, Wikipedia articles 0, connections to no item 94
+  same graph as from the 0.2.5 manifest: true
+content-with-wikipedia: 596 items, 1260 links, 1305485 characters, shared ids 0, access labels 0, Wikipedia articles 18, connections to no item 88
+fixture: 10000 items, 50000 links, 19982016 characters, shared ids 0, access labels 0, Wikipedia articles 0, connections to no item 10000
+restricted plain document, text in the graph: false
+restricted rich document, text in the graph: true
+restricted structural document, text in the graph: true
+restricted nodemap document, text in the graph: true
+items 578 and 578, same links true, items that differ 4, only in blank lines 4
+== In .NET
+content: 578 items in 418 ms, 0 requests, identical to the graph from Node: True
+content-by-engine-0.1.1: 578 items in 351 ms, 0 requests, identical to the graph from Node: True
+fixture: 10000 items in 2208 ms, 0 requests, identical to the graph from Node: True
+content-with-wikipedia: 596 items in 662 ms, 18 requests, identical to the graph from Node: True
+fixture: the Engine's subgraph() alone, 50 items, p50 14.9 ms, p95 18.8 ms, longest 31.1 ms
+fixture: the Engine's subgraph() with the answer as JSON, 50 items, p50 15.6 ms, p95 23.0 ms, longest 34.9 ms
+content: read 51 ms, indexed 6 ms, neighbors equal to the Engine's subgraph() 578 of 578, lookup p95 0.08 ms
+fixture: read 337 ms, indexed 59 ms, neighbors equal to the Engine's subgraph() 50 of 50, lookup p95 0.13 ms
+custom provider's item is in the graph: True
+  Engine message: [github-api-source] Failed to fetch structured content from content-model: RateLimitError: GitHub API rate limit exceeded. Resets at 2026-12-31T00:36:36.000Z
+live GitHub, not signed in: 0 items, 15 requests, 320 ms
+an endless script stopped 2 ms after the request, and the runtime still works: 2
+limit set by the app: the app is still running (The V8 runtime has exceeded its memory limit)
+V8's own memory limit: the whole process ended with exit code -2147483645
